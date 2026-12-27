@@ -23,14 +23,9 @@ function burst(x,y,c,n=8,v=65){
  for(let i=0;i<n;i++){let a=rand(0,TAU),s=rand(v*.2,v);fx.push({x,y,dx:cos(a)*s,dy:sin(a)*s,c,life:rand(.11,.42),size:ri(1,3)})}
 }
 function float(x,y,str,c){texts.push({x,y,str,c,life:.7})}
-function reload(){const s=p.weapon,w=guns[s.id];if(s.load<=0&&s.n<w.mag){s.load=w.reload*p.reload/(w.family===6?p.rate:1);sfx('click')}}
+function reload(){const s=p.weapon,w=guns[s.id];if(s.load<=0&&s.n<capacity(w)&&!active(3)){s.load=w.reload*p.reload/(w.family===6?p.rate:1);sfx('click')}}
 function vector(){
  let x=left.x+Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft)),y=left.y+Number(!!(keys.KeyS||keys.ArrowDown))-Number(!!(keys.KeyW||keys.ArrowUp)),n=Math.max(1,Math.hypot(x,y));return [x/n,y/n]
-}
-function dodge(){
- if(mode!=='play'||p.wait>0||finish)return;
- let [x,y]=vector();let a=x||y?Math.atan2(y,x):p.a;
- p.dx=cos(a);p.dy=sin(a);p.roll=.21;p.inv=Math.max(.36,p.inv);p.wait=p.dodge;started=true;sfx('roll')
 }
 let lock=null,aimHint='';
 function flight(w){return w.life??1.9}
@@ -58,22 +53,10 @@ function acquire(){
  }
  if(!lock&&mobs.length)aimHint=visible?'超出射程，靠近目标':'掩体阻挡，移动寻找射角';
 }
-function shoot(){
- let s=p.weapon,w=guns[s.id];if(s.cd>0||s.load>0||p.roll>0)return;
- const frenzy=p.frenzy>session;
- s.cd=w.delay/p.rate/(frenzy?2:1);
- if(!frenzy){s.n--;if(s.n===0)reload()}
- let n=w.count||1;
- for(let i=0;i<n;i++){
- let offset=(i-(n-1)/2)*(w.spread||0);
- if(n%2===0&&Math.abs(offset)<w.spread)offset*=i<n/2?0:.44;
- let a=p.a+offset,crit=Math.random()<p.crit+(w.crit||0);
- shots.push({x:p.x+cos(a)*6,y:p.y+sin(a)*6,dx:cos(a)*w.spd*p.velocity,dy:sin(a)*w.spd*p.velocity,life:flight(w),r:2,c:inks[s.q],pierce:(w.pierce||0)+p.pierce,dmg:round(powerOf(s)*(crit?p.critAmp:1)),crit,chill:w.chill,id:s.id,hits:[]})
- }
- burst(p.x+cos(p.a)*16,p.y+sin(p.a)*16,inks[s.q],4,34);shake=Math.max(shake,w.family===1||w.family===5?1.9:.65);playShot(w.family)
-}
 function hurt(){
- if(p.inv>0||cleared||finish)return;
+ if(cleared||finish)return;
+ if(active(1)){parry();return}
+ if(protectedHero())return;
  if(p.shield>0)p.shield--;else p.hp--;
  p.inv=stage===12?.72:.87;p.regen=stage===12?5:3.9;shake=3;red=.24;burst(p.x,p.y,'#ff694c');sfx('ouch');
  if(p.hp<=0){finish=.7;burst(p.x,p.y,'#ffbf46',35,125)}
@@ -83,6 +66,7 @@ function damage(m,b){
  burst(m.x,m.y,b.c,4);float(m.x+ri(-5,5),m.y-13,(b.crit?'✦':'')+b.dmg,b.crit?'#ffd251':'#fff4cf');
  if(m.hp<=0){kills++;if(!m.boss&&Math.random()<.008)here.hearts.push({x:m.x,y:m.y});
  if(p.drain!=null&&++p.drain%8===0&&p.hp<p.max){p.hp++;float(p.x,p.y-18,'生命 +1','#94ffd0')}
+ if(b.direct||b.id===-1)rewardKill();
  if(p.shards&&b.id!==-1)for(let i=0;i<6;i++)shots.push({x:m.x,y:m.y,dx:cos(i*PI/3)*160,dy:sin(i*PI/3)*160,life:.55,c:'#e291ff',r:2,id:-1,dmg:18,hits:[],pierce:0});
  if(m.type==='golem')for(let i of [-1,1])spawn('t',m.x+3*i,m.y);
  score+=(m.boss)?1500:m.max*3;burst(m.x,m.y,m.type==='slime'?'#41ffb2':'#ff9a46',18,90);sfx('kill')}
@@ -98,7 +82,7 @@ function hazard(x,y,r,wait,life){
 }
 let glacier=3.6;
 function danger(dt){
- if(chapter===2&&stage>=4&&!cleared&&mobs.length&&(glacier-=dt)<=0){
+ if(!active(2)&&chapter===2&&stage>=4&&!cleared&&mobs.length&&(glacier-=dt)<=0){
  glacier=stage>=7?3.75:4.8;
  const axis=ri(0,1);
  const cx=clamp(p.x,50,670),cy=clamp(p.y,91,340);
@@ -117,6 +101,7 @@ function danger(dt){
  hazards=hazards.filter(h=>h.life>0)
 }
 function enemy(m,dt){
+ if(active(2))return searchForHero(m,dt);
  if(m.boss)hell(m,dt);
  if(chapter>=3)return realmEnemy(m,dt);
  if(chapter===2)return polarEnemy(m,dt);
@@ -188,23 +173,31 @@ function enemy(m,dt){
 function bullet(b,dt){
  if(b.bad&&updateSpecial(b,dt))return;
  if(b.turn>0&&(b.turn-=dt)<=0){b.dx*=-1.14;b.dy*=-1.14;b.life=1.3;burst(b.x,b.y,b.c,5,30)}
+ if(b.direct){
+  if(p.perks.guide)steer(b,dt);
+  b.travel+=Math.hypot(b.dx,b.dy)*dt
+ }
+ const x=b.x,y=b.y;
  b.x+=b.dx*dt;b.y+=b.dy*dt;b.life-=dt;
  let inside=b.x>=14&&b.x<=706&&b.y>=58&&b.y<=375;
- if(!inside&&b.ricochet){
-  if(b.x<14||b.x>706)b.dx*=-1;
-  if(b.y<58||b.y>375)b.dy*=-1;
-  b.x=clamp(b.x,14,706);b.y=clamp(b.y,58,375);inside=true;b.ricochet=false
+ const wall=b.direct&&b.ricochet&&blocks.find(w=>overlaps(b.x,b.y,1,w));
+ if(b.ricochet&&(!inside||wall)){
+  const horizontal=wall?!overlaps(x,b.y,1,wall):b.x<14||b.x>706;
+  if(horizontal)b.dx*=-1;
+  if(wall?!horizontal:b.y<58||b.y>375)b.dy*=-1;
+  b.x=x;b.y=y;inside=true;b.ricochet=false;
+  if(b.direct){b.dmg*=.8;b.base*=.8;b.target=null;b.c='#8dfbff'}
  }
  if(!inside&&cleared)inside=here.doors.some(d=>d.x?Math.abs(b.y-215)<25&&(b.x-360)*d.x>0&&Math.abs(b.x-360)<486:Math.abs(b.x-360)<26&&(b.y-215)*d.y>0&&Math.abs(b.y-215)<288);
  let stop=!inside||blocks.some(w=>overlaps(b.x,b.y,1,w));
  if(!stop&&b.bad&&dist(b,p)<p.r+b.r-1&&p.roll<=0){
- if(b.ice&&p.inv<=0){slow=1.35;float(p.x,p.y-16,'冰缓','#9ffaff')}
+ if(b.ice&&!protectedHero()){slow=1.35;float(p.x,p.y-16,'冰缓','#9ffaff')}
  hurt();stop=true
  }
  if(!stop&&b.bad&&ally&&ally.inv<=0&&dist(b,ally)<ally.r+b.r){woundAlly();stop=true}
  if(!stop&&!b.bad)for(let m of mobs){
  if(m.hp<=0||b.hits.includes(m)||dist(m,b)>b.r+m.r)continue;
- b.hits.push(m);damage(m,b);
+ b.hits.push(m);if(b.direct)weaponHit(m,b);else damage(m,b);
  if(b.pierce--<=0){stop=true;break}
  }
  if(stop){
@@ -213,7 +206,7 @@ function bullet(b,dt){
  }
 }
 function step(dt){
- age+=dt;session+=dt;shake=Math.max(0,shake-dt*12);red-=dt;
+ age+=dt;session+=dt;traces=traces.filter(t=>t.until>session);shake=Math.max(0,shake-dt*12);red-=dt;
  fx=fx.filter(o=>{o.x+=o.dx*dt;o.y+=o.dy*dt;o.dy+=dt*70;return (o.life-=dt)>0});
  texts=texts.filter(o=>{o.y-=dt*21;return(o.life-=dt)>0});
  if(finish){finish-=dt;if(finish<=0)endGame(p.hp>0);return}
@@ -222,11 +215,11 @@ function step(dt){
  danger(dt);floorEffects(dt);
  if(finish)return;
  if(!cleared)time+=dt;
- p.wait-=dt;p.roll-=dt;p.inv-=dt;p.regen-=dt;
+ p.roll-=dt;p.inv-=dt;p.regen-=dt;
  if(p.shield<p.cap&&p.regen<=0){p.shield++;p.regen=stage===12?1.7:1.4;burst(p.x,p.y,'#75c8ff',6,32)}
- {const s=p.weapon;s.cd-=dt;if(s.load>0&&(s.load-=dt)<=0){s.n=guns[s.id].mag;sfx('load')}}
+ {const s=p.weapon;s.cd-=dt;if(s.load>0&&(s.load-=dt)<=0){s.n=capacity(guns[s.id]);s.bonus=p.perks.tactical?3:0;sfx('load')}}
  if(p.roll>0){walkMap(p.dx*dt*281,p.dy*dt*281);burst(p.x,p.y,'#72d9fe',1,23)}
- else {let speed=p.speed*(cleared?1.33:slow>0?.68:1);walkMap(x*speed*dt,y*speed*dt)}
+ else {let speed=p.speed*(active(2)?1.5:1)*(cleared?1.33:slow>0?.68:1);walkMap(x*speed*dt,y*speed*dt)}
  if(mode!=='play')return;
  p.moving=!!(x||y);findNear();follow(dt);
  if(waveTimer>0){
@@ -237,12 +230,9 @@ function step(dt){
  for(let m of mobs){
  const x=m.x,y=m.y;
  if(m.hp<=0)continue;
- if(m.thorns>0){
-  m.thorns-=dt;m.tick-=dt;
-  if(m.tick<=0){m.tick+=1;skillDamage(m,24);if(m.hp<=0)continue}
- }
- if(m.frozen>0){m.frozen-=dt;m.hit-=dt;m.vx=m.vy=0;continue}
- const factor=m.thorns>0?.4:m.chill>0?.65:1;
+ tickElement(m,'burning','#ff813a');tickElement(m,'poison','#a3fa68');
+ if(m.hp<=0)continue;
+ const factor=m.frostUntil>session?(m.boss?.75:.5):m.chill>0?.65:1;
  if(m.chill>0)m.chill-=dt;
  enemy(m,dt*factor);
  if(dt>0){
@@ -252,7 +242,7 @@ function step(dt){
  }
  }
  if(finish)return;
- if(mobs.length){
+ if(mobs.length&&!active(2)){
  acquire();
  if(lock)shoot()
  }else{

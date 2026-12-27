@@ -11,6 +11,7 @@ const scripts = [
   "realms.js",
   "creatures.js",
   "battle.js",
+  "talents.js",
   "game.js",
   "campaign.js",
   "mixer.js",

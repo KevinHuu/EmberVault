@@ -35,8 +35,10 @@ function floorEffects(dt){
  t.active=t.clock>period-duration;
  t.warning=!t.active&&t.clock>period-duration-1.1;
  if(t.active&&p.roll<=0&&Math.abs(p.x-t.x)<15&&Math.abs(p.y-t.y)<15){
- if(chapter===2)slow=Math.max(.45,slow);
- if(chapter===5&&p.inv<=0)p.wait=Math.max(p.wait,.85);
+ if(!protectedHero()){
+  if(chapter===2)slow=Math.max(.45,slow);
+  if(chapter===5)p.cooldowns[p.skill]=Math.max(session+.85,readyAt())
+ }
  hurt()
  }
  }

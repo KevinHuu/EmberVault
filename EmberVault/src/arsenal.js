@@ -38,14 +38,11 @@ function rollGrade(){
 }
 const roman=['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ'],lords=['','烬冠之王','极夜巨鲸','蚀日蛇皇','千蕊母巢','终焉时主'];
 const regionColors=['','#ffc264','#7aeeff','#ffe188','#83ffbf','#e7a4ff'];
-function loadout(area=1){
- completedMaps=Math.max(completedMaps,readClears());
- startChapter=isOpen(area)?area:1;
+function loadout(){
  choices=areas.slice(1);
- const tip=progressSaved?'击败第 12 室首领后解锁下一张地图':'浏览器禁止保存，本次解锁仅在当前页面有效';
- show('loadout','<h1>选择起点</h1><p>已通关 '+completedMaps+' / 5　·　'+(completedMaps===5&&progressSaved?'全部地图已解锁':tip)+'</p><div class="routes">'+choices.map(regionCard).join('')+'</div><div class="row controls">'+btn('cancel','返回大厅',false)+btn('book','武器图鉴')+'</div>');
+ show('loadout','<h1>冒险路线</h1><p>从余烬地牢出发，每关解锁一个技能。<br>阵亡、退出或刷新后，下一局从第一关开始。</p><div class="routes">'+choices.map(regionCard).join('')+'</div><div class="row controls">'+btn('cancel','返回大厅',false)+btn('book','武器图鉴')+'</div>');
  document.querySelectorAll('.region').forEach((el,i)=>{
- const n=i+1,c=regionColors[n];if(isOpen(n))el.onclick=()=>begin(n);
+ const n=i+1,c=regionColors[n];if(n===1)el.onclick=()=>begin();
  g=el.querySelector('canvas').getContext('2d');box(0,0,108,90,['#341728','#0e2d50','#493325','#093337','#22173d'][i]);
  glow(54,46,58,c+'67');
  for(let k=0;k<57;k++)box((k*17)%108,(k*k*13)%88,1,1,c+'99');
@@ -54,15 +51,15 @@ function loadout(area=1){
  }
  for(let k=0;k<9;k++){let h=round(6+13*Math.pow((4-k)/4,2));box(12*k,90-h,12,h,'#070f21');box(12*k,90-h,11,2,c+'66')}
  sprite(['king','leviathan','cobra','bloom','chronos'][i],54,68,false,false,2.35);
- if(!isOpen(n))drawPadlock();
+ if(n!==1)drawPadlock();
  g=ctx
  });
  $('#cancel').onclick=()=>show('menu');$('#book').onclick=()=>catalog(0)
 }
 function catalog(f){
  const list=guns.filter(w=>w.family===f);
- show('loadout','<h1>武器图鉴</h1><div class="catalog">'+categories.map((s,i)=>'<button class="'+(i===f?'chosen':'')+'">'+s+'</button>').join('')+'</div><div class="models">'+list.map(w=>'<div><canvas width="56" height="34"></canvas><b>'+w.name+'</b><span>伤害 '+w.dmg+(w.count>1?'×'+w.count:'')+'　弹量 '+w.mag+'　间隔 '+w.delay+' 秒</span><small>'+w.desc+'</small></div>').join('')+'</div><p class="odds">武器箱品质　'+grades.map((v,i)=>'<span style="color:'+inks[i]+'">'+v[0]+' '+[50,27,14,7,2][i]+'%</span>').join('　')+'</p>'+btn('cancel','返回选图',false));
+ show('loadout','<h1>武器图鉴</h1><div class="catalog">'+categories.map((s,i)=>'<button class="'+(i===f?'chosen':'')+'">'+s+'</button>').join('')+'</div><div class="models">'+list.map(w=>'<div><canvas width="56" height="34"></canvas><b>'+w.name+'</b><span>伤害 '+w.dmg+(w.count>1?'×'+w.count:'')+'　弹量 '+w.mag+'　间隔 '+w.delay+' 秒</span><small>'+w.desc+'</small></div>').join('')+'</div><p class="odds">武器箱品质　'+grades.map((v,i)=>'<span style="color:'+inks[i]+'">'+v[0]+' '+[50,27,14,7,2][i]+'%</span>').join('　')+'</p>'+btn('cancel','返回路线',false));
  document.querySelectorAll('.catalog button').forEach((el,i)=>el.onclick=()=>catalog(i));
  document.querySelectorAll('.models canvas').forEach((el,i)=>{g=el.getContext('2d');gun(i*8+f,14,19,-.18,1.48,finishColors[i]);g=ctx});
- $('#cancel').onclick=()=>loadout(startChapter)
+ $('#cancel').onclick=()=>loadout()
 }

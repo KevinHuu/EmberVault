@@ -13,15 +13,16 @@ function shield(x,y,on){
 function drawHero(){
  let {x,y,a,roll,moving}=p;x=round(x);y=round(y);let f=cos(a)<0?-1:1,run=moving?sin(age*22):0;
  ellipse(x,y+8,11,3,'#050b1988');
- if(p.inv>0&&started&&roll<=0&&Math.floor(age*13)%2)g.globalAlpha=.58;
- g.save();g.translate(x,y);if(roll>0)g.rotate(f*TAU*(1-roll/.21));
+ if(active(2))g.globalAlpha=.36;
+ else if(p.inv>0&&started&&roll<=0&&Math.floor(age*13)%2)g.globalAlpha=.58;
+ g.save();g.translate(x,y);if(roll>0)g.rotate(f*TAU*(1-roll/skills[0].duration));
  for(let i=0;i<14;i++){let h=round(sin(age*8-i/3)*1.6);box(-f*(5+i),h,2,4,'#9b202d');box(-f*(5+i),h,2,2,'#ff4134')}
  for(let s of [-1,1]){box(s*4-3,4+run*s*2,6,6,'#0b1022');box(s*4-2,5+run*s*2,4,3,'#79433a')}
  sprite('hero',0,6-Math.abs(run)*2-(sin(age*4)>0?1:0),f<0);
  let s=p.weapon,w=guns[s.id],ink=inks[s.q],kick=s.cd>w.delay/p.rate-.065?2:0;
  if(roll<=0){gun(s.id,cos(a)*(6-kick)+f*8*Math.max(0,-sin(a)),sin(a)*(6-kick)+2,a,1,ink);if(kick){let mx=cos(a)*(5+w.len)+f*8*Math.max(0,-sin(a)),my=sin(a)*(5+w.len)+2;glow(mx,my,12,ink+'c0');box(mx-2,my-2,5,5,'#fffdc8')}}
  g.restore();g.globalAlpha=1;
- if(p.wait>0||s.load>0){box(x-9,y+13,18,3,'#050d1d');box(x-8,y+14,16*(1-(s.load>0?s.load/w.reload:p.wait/p.dodge)),1,s.load>0?'#ffc153':'#69eeff')}
+ if(s.load>0){box(x-9,y+13,18,3,'#050d1d');box(x-8,y+14,16*(1-s.load/(w.reload*p.reload)),1,'#ffc153')}
 }
 function drawMob(m){
  let {x,y,type:t}=m,boss=m.boss,fly=t==='manta'||t==='orb'||t==='blink'||t==='sun'||t==='pollen'||t==='moth'||t==='gear'||t==='bat'||t==='skull'||t==='wisp'||boss;
@@ -34,6 +35,9 @@ function drawMob(m){
  if(t==='marksman')gun(5,x,y+1,angle(m,p),.83,'#ff5648');
  if(t==='knight'){box(x+10,y-12,3,18,'#1c1830');box(x+11,y-12,2,11,'#ffc99b');box(x+8,y,7,2,'#c8833c')}
  if(t!=='gear'&&t!=='pendulum')sprite(t,x,y+m.r+hop,x>p.x,m.hit>0,boss?2:1);
+ if(m.burning)glow(x,y,19,'#ff613677');
+ if(m.frostUntil>session)glow(x,y,20,'#50ddffbb');
+ if(m.poison)for(let j=0;j<m.poison.layers;j++)box(x-6+j*3,y+m.r+2,2,2,'#a2ff4d');
  if(m.tell>0){glow(x,y,19,'#ff33229f');box(x-1,y-m.r-17,3,6,'#ffcc4e');box(x-1,y-m.r-10,3,2,'#ffeb95')}
  if(!boss&&m.hp<m.max){box(x-8,y-m.r-11,16,3,'#0b0d21');box(x-7,y-m.r-10,14*m.hp/m.max,1,'#ff4f65')}
 }
@@ -67,6 +71,7 @@ function draw(){
  }
  for(let b of shots){
  let {x,y,r,c}=b;glow(x,y,r*3.5,c+'88');
+ if(b.direct&&b.r>3)ellipse(x,y,b.r,b.r,b.c);
  if(guns[b.id]?.family>=6){
  g.save();g.translate(round(x),round(y));g.rotate(Math.atan2(b.dy,b.dx));box(-9,-1,10,2,'#86522f');box(-9,0,10,1,c);box(-1,-2,3,4,c);box(2,-1,2,2,'#fffbea');g.restore()
  }else if(b.bad&&chapter>1){
@@ -103,7 +108,8 @@ function draw(){
  let s=p.weapon,w=guns[s.id];
  gun(s.id,118,14,-.22,w.family===6?.92:1.12,inks[s.q]);
  label(w.name,150,9,8,inks[s.q],'left');
- label(s.load>0?(w.family===6?'拉弓中':'装填中'):s.n+' / '+w.mag,150,20,7,inks[s.q],'left');
+ const ammoText=active(3)?'∞ 无限':s.load>0?(w.family===6?'拉弓中':'装填中'):s.n+' / '+capacity(w);
+ label(ammoText,150,20,7,inks[s.q],'left');
  box(201,6,1,16,'#30405a');label(here.title,240,9,8);label(!room?'整备区':stage+'  /  12',240,20,7,'#89e6ed');
  box(277,6,1,16,'#30405a');mini();
  label(cleared?'通道':'第'+wave+'/'+totalWaves+'波',336,9,7,'#94b0ca','left');label(cleared?'开放':(mobs.length+portals.length)+' 只',336,20,8,cleared?'#76efc2':'#ffc960','left');
@@ -112,14 +118,14 @@ function draw(){
  const action=$('#advance');action.hidden=mode!=='play'||!near||!!finish;
  if(!action.hidden){let str=itemTitle(near)+(touch?'':'　[E]');if(action.textContent!==str)action.textContent=str}
  if(innerWidth<=innerHeight){$('#mobileHint').style.visibility=started?'hidden':'visible';
- let txt=here.title+'　'+(cleared?'通道开放':'剩余 '+(mobs.length+portals.length))+'\n'+grades[s.q]+w.name+'　'+(s.load>0?'装填中':s.n+' / '+w.mag);
+ let txt=here.title+'　'+(cleared?'通道开放':'剩余 '+(mobs.length+portals.length))+'\n'+grades[s.q]+w.name+'　'+ammoText;
  if($('#status').textContent!==txt)$('#status').textContent=txt
  }
  let boss=mobs.find(m=>m.boss);
  if(boss){box(154,32,172,12,'#090f23');box(156,34,168*boss.hp/boss.max,8,'#bd3045');label('地狱  ·  '+lords[chapter]+'  '+roman[boss.rank+1],240,38,7)}
  if(!room&&!near&&!inHall()&&innerWidth>innerHeight){
  box(116,231,248,17,'#070e20e5');
- const hint=touch?'沿绿色箭头进入迷雾　·　自动锁定射击':'WASD 移动　 空格翻滚　 E 互动　 Q 技能';
+ const hint=touch?'沿绿色箭头进入迷雾　·　自动锁定射击':'WASD 移动　 空格技能　 E 互动　 M 地图';
  label(progress()===11?'首领房已开启　·　沿金色箭头前进':hint,240,239,8,'#ffe6b2')
  }
 }
@@ -133,13 +139,14 @@ function sfx(k){
  o.frequency.setValueAtTime(v,t);o.frequency.exponentialRampToValueAtTime(k==='win'||k==='go'?v*2.4:v*.18,t+d);
  a.gain.setValueAtTime(.085,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(effectsBus);o.start(t);o.stop(t+d)
 }
-let lastTouch=-1000;
+
 function resetInput(){
- lock=null;aimHint='';lastTouch=-1000;
+ lock=null;aimHint='';
  keys={};left.active=false;left.x=left.y=0;left.pointer=null;
  for(let i of document.querySelectorAll('.stick i'))i.style.transform=''
 }
 function show(state,content=''){
+ if(state==='menu'&&p)discardRun();
  mode=state;mixMusic();resetInput();let home=state==='menu'||state==='guide'||state==='loadout';
  for(let sel of ['#cover','#menu','#record','#sparks'])$(sel).hidden=!home;
  $('#best').textContent=best;$('#world').hidden=home;$('#mapToggle').hidden=state!=='play';$('#status').hidden=home;$('#aim').hidden=home;
@@ -151,28 +158,34 @@ function show(state,content=''){
 }
 function btn(id,txt,gold=true){return '<button class="pixel '+(gold?'gold':'')+'" id="'+id+'">'+txt+'</button>'}
 function guide(){
- show('guide','<h1>操作指南</h1><p>进图选技能，按 Q 或点击右下角释放。击败第 12 室首领解锁下一张地图。<br>绿色箭头进入迷雾，蓝色箭头返回已探索的房间。</p><div class="guide">'+
- (touch?'<kbd>方向摇杆</kbd>只控制移动，遇敌自动开火<kbd>翻滚</kbd>松开摇杆后快速再推<kbd>靠近互动</kbd>使用宝箱、祭坛或招募点<kbd>小地图</kbd>点按查看已探索区域':'<kbd>WASD / 方向键</kbd>移动，遇敌自动开火<kbd>空格 / K</kbd>翻滚闪避<kbd>J / R</kbd>空房试射 / 装填<kbd>E</kbd>与附近设施互动<kbd>M / P / F</kbd>地图 / 暂停 / 全屏')+
- '</div><p>每图 0～2 个武器箱。清空 11 室后沿金色箭头挑战首领。<br>旧武器留在地上。天赋三选一。避开闪红的陷阱。<br>击杀有 0.8% 概率掉落红心，靠近回复 1 点生命。</p>'+btn('back','返回大厅'));
+ show('guide','<h1>操作指南</h1><p>首关默认翻滚，每关解锁一个技能。按空格或点击右下角释放。<br>绿色箭头进入迷雾，蓝色箭头返回已探索的房间。</p><div class="guide">'+
+ (touch?'<kbd>方向摇杆</kbd>只控制移动，遇敌自动开火<kbd>右下角</kbd>释放装备的技能<kbd>靠近互动</kbd>使用宝箱、祭坛或招募点<kbd>小地图</kbd>点按查看已探索区域':'<kbd>WASD / 方向键</kbd>移动，遇敌自动开火<kbd>空格 / K</kbd>释放技能<kbd>J / R</kbd>空房试射 / 装填<kbd>E</kbd>与附近设施互动<kbd>M / P / F</kbd>地图 / 暂停 / 全屏')+
+ '</div><p>每图 0～2 个武器箱。清空 11 室后沿金色箭头挑战首领。<br>天赋从 32 项中随机三选一，换枪后保留。<br>阵亡、退出或刷新后，从第一关重新开始。<br>击杀有 0.8% 概率掉落红心，靠近回复 1 点生命。</p>'+btn('back','返回大厅'));
  $('#back').onclick=()=>show('menu')
 }
 function pause(){
  if(mode==='pause'||mode==='atlas'){show('play');return}
  if(mode==='loot'){show('play');return}
  if(mode!=='play'||finish)return;
- show('pause','<h1>冒险暂停</h1><p>'+skills[p.skill].name+' · '+skills[p.skill].desc+'</p><p>'+areas[chapter]+'　·　'+here.title+'　·　已清空 '+rooms.slice(1).filter(r=>r.done).length+' / 12　·　得分 '+score+'</p><p>'+'<span style="color:'+inks[p.weapon.q]+'">'+grades[p.weapon.q]+weaponName(p.weapon)+'　伤害 '+powerOf(p.weapon)+'</span>'+'</p><p>佣兵　'+(ally?team[ally.id].name+' Lv.'+ally.level+'　生命 '+ally.hp+' / '+ally.max:'未招募')+'<br>天赋　'+(p.talents.map(i=>talents[i][0]).join(' · ')||'未选择')+'</p>'+btn('resume','继续冒险')+btn('home','结束本局',false));
- $('#resume').onclick=pause;$('#home').onclick=()=>{save();show('menu')}
+ show('pause','<h1>冒险暂停</h1><p>'+skills[p.skill].name+' · '+skills[p.skill].desc+'</p><p>'+areas[chapter]+'　·　'+here.title+'　·　已清空 '+rooms.slice(1).filter(r=>r.done).length+' / 12　·　得分 '+score+'</p><p>'+'<span style="color:'+inks[p.weapon.q]+'">'+grades[p.weapon.q]+weaponName(p.weapon)+'　伤害 '+powerOf(p.weapon)+'</span>'+'</p><p>佣兵　'+(ally?team[ally.id].name+' Lv.'+ally.level+'　生命 '+ally.hp+' / '+ally.max:'未招募')+'<br>天赋　'+(p.talents.map(i=>talents[i][0]).join(' · ')||'未选择')+'</p>'+btn('resume','继续冒险')+btn('restart','重新开始',false)+btn('home','结束本局',false));
+ $('#resume').onclick=pause;
+ $('#restart').onclick=()=>{
+  show('restart','<h1>重新开始？</h1><p>将失去本局的地图进度、技能、天赋、武器和佣兵。</p>'+btn('again','从第一关开始')+btn('resume','继续冒险',false));
+  $('#again').onclick=()=>{save();begin()};$('#resume').onclick=()=>show('play')
+ };
+ $('#home').onclick=()=>{save();show('menu')}
 }
 function save(){best=Math.max(best,score);try{localStorage.emberBest=best}catch{}}
 function endGame(win){
  if(win&&chapter<5){
- save();show('crossing','<h1>' +areas[chapter]+'已清空</h1><p>已解锁　'+areas[chapter+1]+(progressSaved?'':'<br>浏览器禁止保存，关闭页面后将丢失解锁进度')+'<br>保留武器、天赋和佣兵，恢复生命与护盾。<br>下一张地图解锁两项新技能。</p>'+btn('cross','前往'+areas[chapter+1])+btn('home','返回大厅',false));
+ save();show('crossing','<h1>' +areas[chapter]+'已清空</h1><p>已解锁　'+areas[chapter+1]+' · '+skills[chapter].name+'<br>保留武器、天赋和佣兵，恢复生命与护盾。<br>返回大厅将结束本局，清空本局进度。</p>'+btn('cross','前往'+areas[chapter+1])+btn('home','返回大厅',false));
  $('#cross').onclick=crossRealm;$('#home').onclick=()=>show('menu');return
  }
- save();show('end','<h1>'+(win?'虚空钟塔已征服':'火光熄灭')+'</h1><p>第 '+stage+' / 12 室　·　击败 '+kills+' 只怪物<br>得分 '+score+'　·　最高 '+best+'<br>战斗用时 '+Math.floor(time/60)+' 分 '+Math.floor(time%60)+' 秒</p>'+btn('retry','再来一局')+btn('home','返回大厅',false));
- $('#retry').onclick=()=>loadout(chapter);$('#home').onclick=()=>show('menu')
+ save();show('end','<h1>'+(win?'虚空钟塔已征服':'火光熄灭')+'</h1><p>'+areas[chapter]+' · 第 '+stage+' / 12 室　·　击败 '+kills+' 只怪物<br>得分 '+score+'　·　最高 '+best+'<br>战斗用时 '+Math.floor(time/60)+' 分 '+Math.floor(time%60)+' 秒</p>'+btn('retry','再来一局')+btn('home','返回大厅',false));
+ discardRun();
+ $('#retry').onclick=()=>begin();$('#home').onclick=()=>show('menu')
 }
-$('#start').onclick=()=>loadout(1);$('#manual').onclick=guide;$('#pause').onclick=pause;$('#advance').onclick=interact;
+$('#start').onclick=()=>loadout();$('#manual').onclick=guide;$('#pause').onclick=pause;$('#advance').onclick=interact;
 const fullButton=$('#full'),expandIcon=fullButton.innerHTML;
 const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 let messageTimer;
@@ -220,13 +233,12 @@ window.addEventListener('keydown',e=>{
  
  if(e.code==='Escape'||e.code==='KeyP'){if(mode==='guide'||mode==='loadout')show('menu');else pause();return}
  if(e.code==='Enter'&&document.activeElement.tagName!=='BUTTON'){
- if(mode==='crossing')crossRealm();else if(mode==='atlas')toggleAtlas();else if(mode==='menu'||mode==='end')loadout(mode==='end'?chapter:1);else if(mode==='pause')pause();else if(mode==='guide'||mode==='loadout')show('menu');else if(cleared&&mode==='play')interact();return}
+ if(mode==='crossing')crossRealm();else if(mode==='atlas')toggleAtlas();else if(mode==='menu')loadout();else if(mode==='end')begin();else if(mode==='pause')pause();else if(mode==='guide'||mode==='loadout')show('menu');else if(cleared&&mode==='play')interact();return}
  if(mode==='loadout'&&document.querySelector('.catalog'))return;
  if(mode==='loot'||mode==='loadout'){if(/^Digit[1-8]$/.test(e.code))choose(+e.key-1);return}
  if(mode!=='play')return;
- if(e.code==='KeyQ')castSkill();
  if(e.code==='KeyE')interact();
- if(e.code==='Space'||e.code==='KeyK')dodge();
+ if(e.code==='Space'||e.code==='KeyK')castSkill();
  if(e.code==='KeyR')reload()
 });
 window.addEventListener('keyup',e=>{keys[e.code]=false;});
@@ -240,24 +252,24 @@ function drag(e){
  left.x=x/n;left.y=y/n;
  if(Math.hypot(left.x,left.y)<.12)left.x=left.y=0;
  stick.firstChild.style.transform='translate('+left.x*75+'%,'+left.y*75+'%)';
- if(left.again&&Math.hypot(left.x,left.y)>.65){left.again=false;dodge()}
+
 }
 stick.onpointerdown=e=>{
  if(left.active||mode!=='play')return;
  stick.setPointerCapture(e.pointerId);left.pointer=e.pointerId;left.active=true;
- left.again=performance.now()-lastTouch<240;drag(e)
+ drag(e)
 };
 stick.onpointermove=drag;
 stick.onlostpointercapture=stick.onpointerup=stick.onpointercancel=e=>{
  if(left.pointer!==e.pointerId)return;
- lastTouch=performance.now();left.active=false;left.pointer=null;left.x=left.y=0;stick.firstChild.style.transform=''
+ left.active=false;left.pointer=null;left.x=left.y=0;stick.firstChild.style.transform=''
 };
 let prev=0;
 function frame(ms){
  let dt=Math.min(.075,(ms-prev)/1000);prev=ms;
  if(mode==='play'&&!mixer.open){
  while(dt>0&&mode==='play'){let d=Math.min(dt,1/120);step(d);dt-=d}
- draw()
+ if(p)draw()
  }else if(mode==='menu'||mode==='guide'||mode==='loadout')menuDraw(ms/1000);
  requestAnimationFrame(frame)
 }

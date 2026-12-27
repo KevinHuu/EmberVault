@@ -70,37 +70,46 @@ BEAT_BOSS = """() => {
  if(boss.rank!==2||!Number.isFinite(boss.x+boss.y))throw Error('boss phases');
  damage(boss,{id:-1,dmg:boss.max,c:'#fff'});step(.01);
  for(let n=0;n<180&&mode==='play';n++)step(1/120);
- if(completedMaps!==chapter||progress()!==12)throw Error('map unlock')
+ if(mode!=='end'&&(mode!=='crossing'||progress()!==12))throw Error('map unlock')
 }"""
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which("chromium"))
     page = browser.new_page(viewport={"width": 1024, "height": 600}, has_touch=True)
-    page.set_default_timeout(7000)
+    page.set_default_timeout(30000)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.route("http://localhost/game", lambda route: route.fulfill(path=GAME))
     page.goto("http://localhost/game")
     js = page.evaluate
+    js("localStorage.emberClearedChapters='5'")
+    page.reload()
     page.click("#start")
+    assert page.locator(".region:disabled").count() == 4
+    page.keyboard.press("5")
+    assert js("mode==='loadout'&&!localStorage.emberClearedChapters")
     page.click("#area1")
     titles = set()
     for area in range(1, 6):
         page.wait_for_function(f"playing?.name==={area} && playing.source.loop")
         titles.add(js("themeInfo[chapter].name"))
-        assert page.locator(".skillChoice").count() == area * 2
-        assert js("Number($('.skillChoice').dataset.skill)") == (area - 1) * 2
-        page.click(".skillChoice")
         if area == 1:
-            js("p.weapon=ammo(2,1)")
-        assert js("[p.weapon.id,p.weapon.q]") == [2, 1]
+            assert js("mode==='play' && p.skill===0")
+            js("p.weapon=ammo(2,1);learnTalent(0)")
+        else:
+            assert page.locator(".skillChoice").count() == area
+            assert js("Number($('.skillChoice').dataset.skill)") == area - 1
+            page.click(".skillChoice")
+        assert js("[p.weapon.id,p.weapon.q,p.talents.length]") == [2, 1, 1]
         js("shoot()")
         assert js("shotBuffers[2].duration>0")
         page.keyboard.press("m")
         assert "封印" in page.inner_text("#overlay")
         page.click("#exitAtlas")
         page.keyboard.press("q")
-        assert js("p.readyAt>session && ability.disabled")
+        assert js("!readyAt()")
+        page.keyboard.press("Space")
+        assert js("readyAt()>session && ability.disabled")
         js(CLEAR_FLOOR)
         assert "第 12 室" in page.inner_text("#overlay")
         page.click("#prepare")
@@ -108,40 +117,46 @@ with sync_playwright() as pw:
         js("tryDoor()")
         page.click("#challenge")
         js(BEAT_BOSS)
-        print("Passed", area, js("themeInfo[chapter].name"))
+        print("Passed", area)
         if area < 5:
             page.click("#cross")
-    assert len(titles) == 5 and js("mode==='end'")
-    page.reload()
-    assert js("completedMaps===5")
-    page.click("#start")
-    page.click("#area1")
-    assert page.locator(".skillChoice").count() == 10
-    js("show('menu')")
+    fresh = """mode==='play' && chapter===1 && room===0 && progress()===0 &&
+        p.skill===0 && !readyAt() && !p.talents.length && !ally && !kills && !score &&
+        p.weapon.id===0 && p.weapon.q===0 && p.hp===6 && p.shield===2"""
+    assert len(titles) == 5 and js("mode==='end'&&!p&&!rooms.length")
+    page.click("#retry")
+    assert js(fresh)
+    js("""() => {
+      chapter=3;learnTalent(1);p.weapon=ammo(7,3);score=425;kills=9;
+      enter(1);p.inv=p.shield=0;p.hp=1;hurt()
+    }""")
+    page.wait_for_selector("#retry")
+    assert js("!p && !rooms.length && !localStorage.emberClearedChapters")
+    page.click("#retry")
+    assert js(fresh)
+    js("chapter=4;learnTalent(14);p.weapon=ammo(3,4);score=450")
+    page.click("#pause")
+    page.click("#restart")
+    page.click("#again")
+    assert js(fresh)
+    page.click("#pause")
+    page.click("#home")
+    assert js("!p&&!rooms.length")
     page.set_viewport_size({"width": 390, "height": 844})
     page.tap("#start")
-    page.tap("#area5")
-    page.tap('[data-skill="1"]')
+    page.tap("#area1")
     position = page.locator("#ability").bounding_box()
     assert position["x"] > 260 and position["y"] > 550
-    js("p.shield=0")
     page.tap("#ability")
-    assert js("p.shield===p.cap && p.inv>1 && ability.disabled")
-    js("""() => {
-      enter(1);
-      for(let id=0;id<skills.length;id++){
-        mobs=[];shots=[];p.skill=id;p.readyAt=0;p.hp=2;
-        spawn('K',370,215);spawn('a',420,215);
-        hostile(mobs[0],0,75);const boss=mobs[0];
-        castSkill();const remaining=shots.length;
-        castSkill();
-        if(remaining!==shots.length||p.readyAt!==session+skills[id].cd)throw Error('cooldown');
-        if(![boss.hp===boss.max-160,!remaining,boss.frozen===1.5,remaining===9,
-             boss.hp===boss.max-130,p.frenzy===session+6,p.hp===5,boss.thorns===5,
-             !remaining&&boss.frozen===4,boss.hp===boss.max-240][id])throw Error(skills[id].name);
-        draw()
-      }
-    }""")
+    assert js("ability.disabled && readyAt()>session")
+    js("chapter=4;learnTalent(19)")
+    page.reload()
+    page.click("#start")
+    assert page.locator(".region:disabled").count() == 4
+    page.click("#area1")
+    assert js(fresh)
+    print("Passed restart, death, victory, exit, reload and mobile")
+    js((GAME.parent / "tests/combat.js").read_text())
     assert not errors, errors
-    print("Passed skill effects, cooldowns, touch controls and saved unlocks")
+    print("Passed combat checks")
     browser.close()

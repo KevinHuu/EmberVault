@@ -38,7 +38,7 @@ function channel(id,label,key,muteKey,fallback){
 const musicVolume=channel('music','背景音乐','emberBgmLevel','emberMusicOff',60);
 const sfxVolume=channel('sound','游戏音效','emberSfxLevel','emberMute',75);
 function theme(){
- return ['menu','guide','loadout'].includes(mode)?'menu':chapter
+ return ['menu','guide','loadout','end'].includes(mode)?'menu':chapter
 }
 function unlock(){
  try{

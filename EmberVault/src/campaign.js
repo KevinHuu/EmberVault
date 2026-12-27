@@ -1,20 +1,10 @@
-const progressKey='emberClearedChapters';
-function readClears(){
- try{
- const count=Number(localStorage.getItem(progressKey));
- if(Number.isInteger(count)&&count>=0&&count<=5)return count
- }catch{}
- return 0
-}
-let completedMaps=readClears(),progressSaved=true;
-function isOpen(n){
- return Number.isInteger(n)&&n>=1&&n<=5&&n<=completedMaps+1
-}
-function finishChapter(){
- if(!isOpen(chapter)||stage!==12||progress()!==12||!here.done||p.hp<=0)return;
- completedMaps=Math.max(completedMaps,chapter,readClears());
- try{localStorage.setItem(progressKey,String(completedMaps));progressSaved=true}
- catch{progressSaved=false}
+// Progress exists only between the beginning and the end of one run.
+try{localStorage.removeItem('emberClearedChapters')}catch{}
+function discardRun(){
+ p=ally=here=near=menuItem=lock=null;
+ rooms=[];mobs=[];shots=[];hazards=[];portals=[];choices=[];fx=[];texts=[];traces=[];
+ chapter=1;carried=false;cleared=false;
+ stage=room=kills=score=time=session=finish=0
 }
 function drawPadlock(){
  box(0,0,108,90,'#060c1cc4');
@@ -26,8 +16,8 @@ function drawPadlock(){
  box(50,48,8,6,'#0b1327');box(52,52,4,6,'#0b1327')
 }
 function regionCard(name,i){
- const n=i+1,locked=!isOpen(n),won=n<=completedMaps;
- const title=locked?'尚未解锁':lords[n];
- const hint=locked?'通关「'+areas[i]+'」':won?'已通关 · 再次挑战':['熔岩地刺','极寒冰阵','日冕灼印','毒蕈孢子','时空裂隙'][i];
+ const n=i+1,locked=n!==1;
+ const title=locked?'本局第 '+n+' 关':lords[n];
+ const hint=locked?'解锁 · '+skills[i].name:'开始 · 翻滚';
  return '<button class="region" id="area'+n+'" '+(locked?'disabled':'')+' style="--hue:'+(locked?'#94a8c2':regionColors[n])+'"><canvas width="108" height="90"></canvas><b>'+roman[n]+' '+name+'</b><span>'+title+'</span><small>'+hint+'</small></button>'
 }

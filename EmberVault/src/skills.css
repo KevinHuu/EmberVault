@@ -13,7 +13,7 @@
  display:grid;grid-template-columns:4.4cqw 1fr auto;gap:.25cqw .8cqw;
  padding:.9cqw 1.2cqw;text-align:left;box-shadow:inset 0 -.3cqw #08152c
 }
-.skillChoice:nth-child(-n+2),.skillChoice:hover,.skillChoice:focus-visible{border-color:var(--tone);background:#1c3651}
+.skillChoice:first-child,.skillChoice:hover,.skillChoice:focus-visible{border-color:var(--tone);background:#1c3651}
 .skillChoice svg{grid-row:1/3;width:3.4cqw;height:3.4cqw}
 .skillChoice b{font-size:1.65cqw}
 .skillChoice small{font-size:1.13cqw}
@@ -29,4 +29,13 @@
 }
 @media(max-aspect-ratio:1/1) and (min-aspect-ratio:3/5){
  #ability{bottom:2%;width:14cqw;font-size:2cqw}
+}
+#ability.live{--tone:#ffda6a!important;color:#fff2b8;filter:none;box-shadow:0 0 1.4em #ffd05799}
+.skillChoice:first-child small{color:#ffd779}
+.skillChoice:last-child:nth-child(odd){grid-column:1/-1}
+.skillChoice span{overflow-wrap:anywhere}
+.cards .card{height:auto;min-height:22cqw}
+@media(max-aspect-ratio:1/1){
+ .cards .card{min-height:24cqw;padding:2cqw;grid-template-columns:23% 1fr}
+ .cards .card canvas{width:17cqw;height:10cqw}
 }

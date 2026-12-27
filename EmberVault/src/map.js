@@ -28,7 +28,7 @@ function discovered(){return rooms.filter(visibleRoom)}
 function bossLocked(d){return d.to===bossRoom&&progress()<11}
 function toBoss(d){return progress()===11&&here.bossExit===d.to}
 function progress(){return rooms.filter(o=>o.id&&o.done).length}
-function ammo(id,q=0){return {id,q,n:guns[id].mag,cd:0,load:0}}
+function ammo(id,q=0){return {id,q,n:capacity(guns[id]),cd:0,load:0}}
 function powerOf(s){return round(guns[s.id].dmg*(1+s.q*.24)*p.power)}
 function shuffle(a){a=[...a];for(let j=a.length-1;j>0;j--){let k=ri(0,j);[a[k],a[j]]=[a[j],a[k]]}return a}
 function makeMap(){
@@ -73,11 +73,10 @@ function makeMap(){
  deck=shuffle(titlesFor().slice(1,12))
 }
 let rewardsByStage,deck,weaponStages;
-function begin(area=startChapter){
- if(!isOpen(area))return;
- chapter=area;startChapter=area;carried=false;
- p={x:360,y:215,r:7,speed:111,hp:6,max:6,shield:2,cap:2,regen:0,inv:0,roll:0,wait:0,a:.16,weapon:ammo(0),power:1,velocity:1,critAmp:1.8,rate:1,crit:.06,dodge:1.6,talents:[],pierce:0,reload:1};
- kills=room=score=time=session=0;ally=null;stage=0;startMap()
+function begin(){
+ discardRun();
+ p={x:360,y:215,r:7,speed:111,hp:6,max:6,shield:2,cap:2,regen:0,inv:0,roll:0,skill:0,cooldowns:[],activeUntil:0,a:.16,weapon:ammo(0),power:1,velocity:1,critAmp:1.8,rate:1,crit:.06,talents:[],perks:{},heat:0,lastShot:-Infinity,pierce:0,reload:1};
+ startMap()
 }
 function buildRoom(col,row,id){
  room=id;
@@ -101,9 +100,9 @@ function enter(id){
  here.seen=true;here.stage=id===bossRoom?12:id?progress()+1:0;const titles=titlesFor();here.title=id?(here.stage===12?titles[12]:deck.pop()):titles[0];
  const kind=weaponStages.has(here.stage)?'weapon':rewardsByStage.get(here.stage);if(kind)here.items.push({kind,x:360,y:215})
  }
- skillRings=[];stage=here.stage;hazards=[];slow=0;glacier=3.6;
+ traces=[];p.streakTarget=null;stage=here.stage;hazards=[];slow=0;glacier=3.6;
  age=shake=red=finish=0;started=!!id;near=null;roomCamera();
- Object.assign(p,{inv:1,roll:0,wait:0,moving:false});
+ Object.assign(p,{inv:Math.max(1,p.inv),roll:0,moving:false});
  if(ally)Object.assign(ally,{x:p.x+(p.x>660?-20:20),y:p.y,cd:.45});
  lock=null;aimHint='';wave=1;here.pack??=encounter();totalWaves=here.pack.length;waveTimer=0;portals=[];mobs=[];shots=[];fx=[];texts=[];
  nav=[];for(let b of blocks)for(let x of [b.x-11,b.x+b.w+11])for(let y of [b.y-11,b.y+b.h+11])nav.push({x,y});
@@ -166,7 +165,7 @@ function findNear(){
 }
 function clearRoom(){
  here.done=cleared=true;shots=shots.filter(b=>!b.bad);hazards=[];slow=0;score+=stage*125;sfx('win');save();
- if(stage===12){finishChapter();score+=p.hp*100;finish=1.4;burst(p.x,p.y,'#ffd259',50,140);return}
+ if(stage===12){score+=p.hp*100;finish=1.4;burst(p.x,p.y,'#ffd259',50,140);return}
  if([3,6,9,11].includes(stage))p.hp=Math.min(p.max,p.hp+(stage===11?2:1));
  p.shield=p.cap;p.regen=0;
  for(let o of here.items)burst(o.x,o.y,'#ffcf64',16);
@@ -219,8 +218,8 @@ function interact(){
  title='拾取武器';
  sub='当前为'+grades[cur.q]+guns[cur.id].name+'，伤害 '+powerOf(cur)+(guns[cur.id].count>1?'×'+guns[cur.id].count:'')+'<br>拾取后旧武器留在地上，天赋保留';
  choices=[{name:grades[next.q]+w.name,desc:w.desc,c:inks[next.q],gun:next.id,
- info:categories[w.family]+'　伤害 '+powerOf(next)+(w.count>1?'×'+w.count:'')+'　弹量 '+next.n+'/'+w.mag,
- apply(){p.weapon=next;o.weapon=cur}}]
+ info:categories[w.family]+'　伤害 '+powerOf(next)+(w.count>1?'×'+w.count:'')+'　弹量 '+next.n+'/'+capacity(w),
+ apply(){p.weapon=next;o.weapon=cur;p.streakTarget=null;p.lastShot=-Infinity;ensureAmmo()}}]
  }else if(kind==='chest'){
  const s=p.weapon,q=Math.min(4,s.q+1);
  sub='选择一件强化品，当前武器为'+grades[s.q]+guns[s.id].name;
@@ -243,7 +242,7 @@ function interact(){
  sub='选择一项天赋，本局更换武器后依然生效';
  o.pool??=shuffle(talents.map((_,i)=>i).filter(i=>!p.talents.includes(i))).slice(0,3);
  if(o.pool.some(i=>p.talents.includes(i)))o.pool=shuffle(talents.map((_,i)=>i).filter(i=>!p.talents.includes(i))).slice(0,3);
- choices=o.pool.map(i=>({name:talents[i][0],desc:talents[i][1],c:talents[i][2],info:'武器天赋',tal:i,apply(){talents[i][3]();p.talents.push(i);o.used=true}}))
+ choices=o.pool.map(i=>({name:talents[i][0],desc:talents[i][1],c:talents[i][2],info:talentGroup(i),tal:i,apply(){learnTalent(i);o.used=true}}))
  }
  cards(title,sub)
 }
@@ -261,7 +260,7 @@ function cards(title,sub){
 }
 function choose(i){
  if(!choices[i])return;
- if(mode==='loadout'){begin(i+1);return}
+ if(mode==='loadout'){if(i===0)begin();return}
  if(mode!=='loot')return;
  const item=choices[i];item.apply();sfx('load');show('play');float(p.x,p.y-18,item.name,item.c);burst(p.x,p.y,item.c);findNear()
 }
