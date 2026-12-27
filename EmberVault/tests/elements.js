@@ -10,6 +10,9 @@
   for(const e of elites){
    trial('e'+e.id,{strong:true});
    const m=mobs[0];
+   const hpBase=(room,phase)=>round(49*(1.24+.081*(room-1)+.083*(phase-1)+.048*(chapter-1)));
+   check(m.max===hpBase(11,3)*12&&m.speed===e.speed*1.25,'reinforced balance '+e.name);
+   check(m.cd===.55,'reinforced opener');
    check(m.profile.resist.length===2&&new Set(e.affinities).size===3,'resists');
    check(multiplier(m,m.profile.weak)===1.3&&multiplier(m,m.profile.resist[1])===.7,'strong');
    check(multiplier(m,'')===1,'neutral');
@@ -19,6 +22,10 @@
    trial('e'+e.id);
    const normal=mobs[0];
    check(normal.profile.resist.length===1&&multiplier(normal,normal.profile.resist)===.75,'elite');
+   check(normal.max===hpBase(4,2)*7&&normal.speed===e.speed*1.15,'elite balance '+e.name);
+   check(normal.cd===.75,'elite opener');
+   aimElite(normal);
+   check(normal.cd<(e.id===2?6:3.6)&&normal.tell===(e.id===14||e.id===5?1.15:.85),'elite timing');
    check(normal.max<m.max&&normal.r<m.r,'reinforced stats');
    if(e.id===9){
     damage(normal,{id:-1,dmg:normal.max,c:'#fff'});

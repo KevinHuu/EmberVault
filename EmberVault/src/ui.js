@@ -36,7 +36,7 @@ function drawMob(m){
   g.save();g.translate(x,y+hop);g.rotate(t==='gear'?m.t*3:sin(m.t*3)*.63);
   sprite(t,0,m.r,false,m.hit>0);g.restore()
  }
- if(t==='marksman')gun(5,x,y+1,angle(m,p),.83,'#ff5648');
+ if(t==='marksman')gun(5,x,y+1,m.tell>0?m.a:angle(m,p),.83,'#ff5648');
  if(t==='knight'){box(x+10,y-12,3,18,'#1c1830');box(x+11,y-12,2,11,'#ffc99b');box(x+8,y,7,2,'#c8833c')}
  if(t!=='gear'&&t!=='pendulum')sprite(t,x,y+m.r+hop,x>p.x,m.hit>0,boss?2:1);
  if(m.burning)glow(x,y,19,'#ff613677');

@@ -76,10 +76,12 @@ function damage(m,b){
  if(b.direct||b.id===-1)rewardKill();
  if(p.shards&&b.id!==-1)for(let i=0;i<6;i++)shots.push({x:m.x,y:m.y,dx:cos(i*PI/3)*160,dy:sin(i*PI/3)*160,life:.55,c:'#e291ff',r:2,id:-1,dmg:18,hits:[],pierce:0});
  if(m.type==='golem')for(let i of [-1,1])spawn('t',m.x+3*i,m.y);
- if(!lab)score+=m.boss?1500:m.strong?round(m.max*3*10/8):m.max*3;
+ if(!lab)score+=m.boss?1500:(m.killScore??m.max*3);
  burst(m.x,m.y,m.type==='slime'?'#41ffb2':'#ff9a46',18,90);sfx('kill')}
 }
-function hostile(m,a,s,r=3){s*=1.1+.024*(chapter-1)+.01*stage;shots.push({x:m.x,y:m.y,dx:cos(a)*s,dy:sin(a)*s,life:6,c:chapter===1?'#ff3658':trapInk[chapter],bad:true,r})}
+function hostile(m,a,s,r=3){
+ if(m.elite)s*=m.strong?1.15:1.1;
+ s*=1.1+.024*(chapter-1)+.01*stage;shots.push({x:m.x,y:m.y,dx:cos(a)*s,dy:sin(a)*s,life:6,c:chapter===1?'#ff3658':trapInk[chapter],bad:true,r})}
 function woundAlly(){
  if(!ally||ally.inv>0||cleared)return;
  ally.hp--;ally.inv=1.55;burst(ally.x,ally.y,'#ff764f',5);
@@ -134,7 +136,7 @@ function enemy(m,dt){
  m.cd=3.9
  }
  if(m.type==='marksman'&&m.cd<=0&&clearLine(m,p)){
- m.tell=.82;m.a=a;m.cd=2.55
+ m.tell=.82;m.a=shotAngle(guns[5],a);m.cd=2.55
  }
  if(m.type==='healer'&&m.cd<=0){
  const hurt=mobs.filter(o=>o!==m&&o.hp<o.max&&dist(m,o)<125);

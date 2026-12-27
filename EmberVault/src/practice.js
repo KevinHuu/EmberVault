@@ -24,7 +24,9 @@ function applyPractice(config){
  floor.pack=[];rooms=[floor];
  p.x=280;p.weapon={...ammo(lab.gun,lab.grade),element:lab.element};
  for(const i of lab.talents)learnTalent(i);
- enter(0);cleared=false;started=true;totalWaves=1;
+ enter(0);cleared=false;started=true;
+ // Match the last wave of rooms 4 and 11 when testing elites.
+ wave=totalWaves=key==='e'?(lab.strong?3:2):1;
  p.inv=0;equip(lab.skill);rangeSpawn();draw()
 }
 function rangeSpawn(){
@@ -110,7 +112,9 @@ function practiceMenu(){
     $('#labGun').innerHTML=optionList(modelNames[w.family].map((v,i)=>[8*i+w.family,v]),config.gun);
     $('#gunTitle').textContent=grades[config.grade]+' · '+(r?r.name+'·':'')+w.name;
     $('#gunTitle').style.color=c;
-    $('#gunStats').textContent='基础伤害 '+round(w.dmg*(1+config.grade*.24))+' × '+(w.count||1)+'　弹匣 '+w.mag+'　间隔 '+w.delay+' 秒';
+    const stats=['基础伤害 '+round(w.dmg*(1+config.grade*.24))+' × '+(w.count||1),'弹匣 '+w.mag,
+     '间隔 '+w.delay+' 秒','偏移 ±'+deviationDegrees[w.family]+'°'];
+    $('#gunStats').innerHTML=stats.map(value=>'<span>'+value+'</span>').join('　');
     $('#loadHelp').textContent=(r?r.desc+'。':'')+skills[config.skill].desc;
     g=$('#gunPreview').getContext('2d');g.clearRect(0,0,82,38);gun(config.gun,29,20,-.16,1.8,c);g=ctx
    }

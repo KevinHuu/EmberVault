@@ -74,7 +74,7 @@ function shoot(){
  if(!rage&&!(t.conserve&&Math.random()<.25)){s.n--;if(!s.n)reload()}
  const volley={};
  const fire=(offset,scale)=>{
-  const a=p.a+offset,crit=last||Math.random()<critChance;
+  const a=shotAngle(w,p.a+offset),crit=last||Math.random()<critChance;
   const speed=w.spd*p.velocity;
   shots.push({x:p.x+cos(a)*6,y:p.y+sin(a)*6,dx:cos(a)*speed,dy:sin(a)*speed,
    life:flight(w),r:t.giant?3.6:2,element:s.element,volley,c:elements[s.element]?.color||inks[s.q],pierce:(w.pierce||0)+p.pierce,

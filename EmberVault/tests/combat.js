@@ -44,6 +44,26 @@
   }
   castSkill();const cd=readyAt();enter(2);check(cd===readyAt(),'room cooldown');
   init();
+  // Compare mirrored rolls on the real fire path, including every pellet.
+  const originalSniper=[91,163,64,105,139,107,68,193];
+  for(const [i,w] of guns.entries()){
+   if(w.family===5)check(w.dmg===round(originalSniper[w.variant]*.7),'sniper '+w.name);
+   const angles=roll=>{
+    Math.random=()=>roll;p.weapon=ammo(i);fire();
+    check(shots.every(b=>Math.abs(Math.hypot(b.dx,b.dy)-w.spd)<1e-6),'speed '+w.name);
+    return shots.map(b=>Math.atan2(b.dy,b.dx))
+   };
+   const left=angles(.25),center=angles(.5),right=angles(.75);
+   const limit=deviationDegrees[w.family]*PI/180;
+   check(left.length===(w.count||1)&&left.every((v,j)=>v<center[j]&&right[j]>center[j]&&
+    Math.abs(right[j]-v-limit)<1e-6),'random spread '+w.name);
+  }
+  // Neighboring pellets must roll independently, even in the same volley.
+  p.weapon=ammo(1);Math.random=()=>.5;fire();
+  const offsets=shots.map(b=>Math.atan2(b.dy,b.dx));
+  let roll=0;Math.random=()=>[.25,.5,.75,.5][roll++%4];fire();
+  check(shots.every((b,i)=>(Math.atan2(b.dy,b.dx)-offsets[i])*(i%2?1:-1)>0),'pellet rolls');
+  p.weapon=ammo(0);
   learn('双重射击');learn('多重弹道');learn('巨型弹头');
   Math.random=()=>.1;
   const bullet1=fire();

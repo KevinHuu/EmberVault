@@ -22,11 +22,12 @@ const elites=[
 });
 let eliteDeck=[];
 function spawnElite(id,x,y,strong=false){
- const elite=elites[id],mult=strong?8:5;
+ const elite=elites[id],mult=strong?12:7;
  const base=round(49*(1.24+.081*(stage-1)+.083*(wave-1)+.048*(chapter-1)));
  const max=base*mult;
  const m={x,y,elite,type:elite.type,profile:profile(elite.affinities.slice(0,strong?3:2)),strong,
-   max,hp:max,r:strong?14:12,speed:elite.speed,cd:1.1,t:0,phase:0,rank:0,tell:0,
+   max,hp:max,killScore:base*3*(strong?10:5),r:strong?14:12,
+   speed:elite.speed*(strong?1.25:1.15),cd:strong?.55:.75,t:0,phase:0,rank:0,tell:0,
    a:angle({x,y},p),facing:angle({x,y},p),hit:0,rush:0,side:pick([-1,1])};
  mobs.push(m);return m
 }
@@ -66,7 +67,9 @@ function aimElite(m){
   m.a=angle(m,{x:m.aimX,y:m.aimY});m.buried=true
  }
  m.tell=id===14||id===5?1.15:.85;
- m.cd=id===2?6:3.6;
+ // Increase attack frequency without shortening the tell or chaining beams.
+ m.cd=(id===2?6:3.6)*(m.strong?.75:5/6);
+ if(id===7)m.cd=Math.max(m.cd,m.tell+2.25+.4);
  if(id===1||id===5)markHazard(m.aimX,m.aimY,29,m.tell,.27,'landing')
 }
 function relocate(m,x,y){
@@ -120,13 +123,14 @@ function eliteAI(m,dt){
  m.t+=dt;m.cd-=dt;m.hit-=dt;
  if(m.stun>0){m.stun-=dt;return}
  if(m.beam>0){
-  if(id===7)m.a+=dt*1.42;
+  if(id===7)m.a+=dt*(m.strong?1.65:1.55);
   for(const theta of beamAngles(m)){
    if(cos(a-theta)>0&&Math.abs(sin(a-theta))*d<9)hurt()
   }
   m.beam-=dt
  }else if(m.rush>0){
-  const x=m.x,y=m.y,dx=cos(m.a)*dt*245,dy=sin(m.a)*dt*245;
+  const stride=dt*(m.strong?282:270);
+  const x=m.x,y=m.y,dx=cos(m.a)*stride,dy=sin(m.a)*stride;
   move(m,dx,dy);m.rush-=dt;
   const bx=Math.abs(m.x-x-dx)>.001,by=Math.abs(m.y-y-dy)>.001;
   if((bx||by)&&id===13&&m.bounces>0){

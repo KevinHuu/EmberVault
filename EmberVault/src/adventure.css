@@ -28,7 +28,8 @@
 .range select{min-width:0;width:100%;font:inherit;background:#1a3452;color:#fff2cb;border:1px solid #577a9f;padding:.64em .3em;cursor:pointer}
 .kit,#matchup{background:#09162b;border:1px solid #263f60;justify-content:flex-start;padding:.6em 1.25em;gap:1.6em;margin-bottom:1em}
 .kit canvas{width:8em}
-.kit small{display:block;color:#afc9e8;font-size:.92em;margin-top:.6em}
+#gunStats span{white-space:nowrap}
+.kit small{display:block;text-wrap:balance;color:#afc9e8;font-size:.92em;margin-top:.6em}
 #matchup,#loadHelp{margin-top:1em;color:#a8ebe9;line-height:1.6}
 .range label.toggle{cursor:pointer;background:#162c46;display:flex;padding:.8em;color:#dcedff}
 .range input{width:1.35em;height:1.35em;accent-color:#4de6c2}
