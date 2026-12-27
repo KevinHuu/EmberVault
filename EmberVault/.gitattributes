@@ -1,0 +1,6 @@
+src/** -text
+EmberVault.html -text
+*.png binary
+*.mp3 binary
+*.md text eol=lf
+*.cjs text eol=lf
