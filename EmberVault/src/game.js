@@ -60,7 +60,9 @@ function acquire(){
 }
 function shoot(){
  let s=p.weapon,w=guns[s.id];if(s.cd>0||s.load>0||p.roll>0)return;
- s.cd=w.delay/p.rate;s.n--;if(!s.n)reload();
+ const frenzy=p.frenzy>session;
+ s.cd=w.delay/p.rate/(frenzy?2:1);
+ if(!frenzy){s.n--;if(s.n===0)reload()}
  let n=w.count||1;
  for(let i=0;i<n;i++){
  let offset=(i-(n-1)/2)*(w.spread||0);
@@ -68,7 +70,7 @@ function shoot(){
  let a=p.a+offset,crit=Math.random()<p.crit+(w.crit||0);
  shots.push({x:p.x+cos(a)*6,y:p.y+sin(a)*6,dx:cos(a)*w.spd*p.velocity,dy:sin(a)*w.spd*p.velocity,life:flight(w),r:2,c:inks[s.q],pierce:(w.pierce||0)+p.pierce,dmg:round(powerOf(s)*(crit?p.critAmp:1)),crit,chill:w.chill,id:s.id,hits:[]})
  }
- burst(p.x+cos(p.a)*16,p.y+sin(p.a)*16,inks[s.q],4,34);shake=Math.max(shake,w.family===1||w.family===5?1.9:.65);sfx(w.family)
+ burst(p.x+cos(p.a)*16,p.y+sin(p.a)*16,inks[s.q],4,34);shake=Math.max(shake,w.family===1||w.family===5?1.9:.65);playShot(w.family)
 }
 function hurt(){
  if(p.inv>0||cleared||finish)return;
@@ -85,7 +87,7 @@ function damage(m,b){
  if(m.type==='golem')for(let i of [-1,1])spawn('t',m.x+3*i,m.y);
  score+=(m.boss)?1500:m.max*3;burst(m.x,m.y,m.type==='slime'?'#41ffb2':'#ff9a46',18,90);sfx('kill')}
 }
-function hostile(m,a,s,r=3){s*=1.1+.024*(chapter-1)+.01*stage;shots.push({x:m.x,y:m.y,dx:cos(a)*s,dy:sin(a)*s,life:6,c:'#ff3658',bad:true,r})}
+function hostile(m,a,s,r=3){s*=1.1+.024*(chapter-1)+.01*stage;shots.push({x:m.x,y:m.y,dx:cos(a)*s,dy:sin(a)*s,life:6,c:chapter===1?'#ff3658':trapInk[chapter],bad:true,r})}
 function woundAlly(){
  if(!ally||ally.inv>0||cleared)return;
  ally.hp--;ally.inv=1.55;burst(ally.x,ally.y,'#ff764f',5);
@@ -188,6 +190,11 @@ function bullet(b,dt){
  if(b.turn>0&&(b.turn-=dt)<=0){b.dx*=-1.14;b.dy*=-1.14;b.life=1.3;burst(b.x,b.y,b.c,5,30)}
  b.x+=b.dx*dt;b.y+=b.dy*dt;b.life-=dt;
  let inside=b.x>=14&&b.x<=706&&b.y>=58&&b.y<=375;
+ if(!inside&&b.ricochet){
+  if(b.x<14||b.x>706)b.dx*=-1;
+  if(b.y<58||b.y>375)b.dy*=-1;
+  b.x=clamp(b.x,14,706);b.y=clamp(b.y,58,375);inside=true;b.ricochet=false
+ }
  if(!inside&&cleared)inside=here.doors.some(d=>d.x?Math.abs(b.y-215)<25&&(b.x-360)*d.x>0&&Math.abs(b.x-360)<486:Math.abs(b.x-360)<26&&(b.y-215)*d.y>0&&Math.abs(b.y-215)<288);
  let stop=!inside||blocks.some(w=>overlaps(b.x,b.y,1,w));
  if(!stop&&b.bad&&dist(b,p)<p.r+b.r-1&&p.roll<=0){
@@ -220,6 +227,7 @@ function step(dt){
  {const s=p.weapon;s.cd-=dt;if(s.load>0&&(s.load-=dt)<=0){s.n=guns[s.id].mag;sfx('load')}}
  if(p.roll>0){walkMap(p.dx*dt*281,p.dy*dt*281);burst(p.x,p.y,'#72d9fe',1,23)}
  else {let speed=p.speed*(cleared?1.33:slow>0?.68:1);walkMap(x*speed*dt,y*speed*dt)}
+ if(mode!=='play')return;
  p.moving=!!(x||y);findNear();follow(dt);
  if(waveTimer>0){
  waveTimer-=dt;
@@ -228,7 +236,15 @@ function step(dt){
  }
  for(let m of mobs){
  const x=m.x,y=m.y;
- if(m.chill>0){m.chill-=dt;enemy(m,dt*.65)}else enemy(m,dt);
+ if(m.hp<=0)continue;
+ if(m.thorns>0){
+  m.thorns-=dt;m.tick-=dt;
+  if(m.tick<=0){m.tick+=1;skillDamage(m,24);if(m.hp<=0)continue}
+ }
+ if(m.frozen>0){m.frozen-=dt;m.hit-=dt;m.vx=m.vy=0;continue}
+ const factor=m.thorns>0?.4:m.chill>0?.65:1;
+ if(m.chill>0)m.chill-=dt;
+ enemy(m,dt*factor);
  if(dt>0){
  const k=m.vx===undefined||m.rush>0?1:1-Math.exp(-dt*36);
  m.vx=(m.vx||0)*(1-k)+k*(m.x-x)/dt;

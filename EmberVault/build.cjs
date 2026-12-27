@@ -9,16 +9,22 @@ const scripts = [
   "ice.js",
   "arsenal.js",
   "realms.js",
+  "creatures.js",
   "battle.js",
   "game.js",
   "campaign.js",
   "mixer.js",
+  "skills.js",
   "ui.js",
   "atlas.js"
 ];
+const tracks = ['ember','frost','eclipse','grove','clock'].map((name,i) =>
+  `<script type="application/octet-stream" id="bg-${i+1}">${asset(name+'-loop.mp3')}</script>`
+);
 const html = read('main.html')
+  .replace('/*SKILLS*/', () => read('skills.css'))
   .replace('MENU_AUDIO', asset('menu-loop.mp3'))
-  .replace('MUSIC_DATA', asset('ember-loop.mp3'))
+  .replace('<!--TRACKS-->', () => tracks.join('\n'))
   .replace('COVER', asset('cover.png'))
   .replace('/*GAME*/', () => scripts.map(read).join('\n'));
 

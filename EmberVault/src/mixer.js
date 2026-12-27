@@ -3,7 +3,8 @@ let ac,musicBus,effectsBus,playing=null;
 const mixer=$('#mixer'),buffers=new Map();
 const themeInfo={
  menu:{data:'#menu-data',name:'营火微光',gain:.55},
- dungeon:{data:'#bg-data',name:'地牢回声',gain:.74}
+ ...Object.fromEntries(['深渊战鼓','冰镜回声','蚀日祭歌','萤火夜曲','逆时脉冲'].map((name,i)=>
+  [i+1,{name,data:'#bg-'+(i+1),gain:.55}]))
 };
 function channel(id,label,key,muteKey,fallback){
  let level=fallback,off=false;
@@ -37,7 +38,7 @@ function channel(id,label,key,muteKey,fallback){
 const musicVolume=channel('music','背景音乐','emberBgmLevel','emberMusicOff',60);
 const sfxVolume=channel('sound','游戏音效','emberSfxLevel','emberMute',75);
 function theme(){
- return ['menu','guide','loadout'].includes(mode)?'menu':'dungeon'
+ return ['menu','guide','loadout'].includes(mode)?'menu':chapter
 }
 function unlock(){
  try{
@@ -58,6 +59,8 @@ function cue(name,buffer){
  source.connect(fade).connect(musicBus);
  if(playing){
   const old=playing;
+  // Release decoded PCM once the crossfade ends instead of keeping six full tracks.
+  buffers.delete(old.name);
   old.fade.gain.setTargetAtTime(0,now,.11);
   old.source.stop(now+.66)
  }
@@ -73,7 +76,7 @@ async function prepare(name){
 }
 function mixMusic(){
  const name=theme();
- $('#nowTitle').textContent=(name==='menu'?'菜单 · ':'地图 · ')+themeInfo[name].name;
+ $('#nowTitle').textContent=(name==='menu'?'菜单 · ':areas[name]+' · ')+themeInfo[name].name;
  $('#audioSettings').classList.toggle('silent',!musicVolume()&&!sfxVolume());
  if(!musicBus)return;
  const hidden=document.hidden,paused=mode==='pause'&&!mixer.open;
@@ -86,7 +89,10 @@ function mixMusic(){
   return
  }
  buffers.set(name,null);
- prepare(name).then(buf=>{buffers.set(name,buf);cue(name,buf)}).catch(()=>{
+ prepare(name).then(buf=>{
+  if(theme()!==name){buffers.delete(name);return}
+  buffers.set(name,buf);cue(name,buf)
+ }).catch(()=>{
   buffers.delete(name);$('#nowTitle').textContent='音乐加载失败，请重新打开设置'
  })
 }
@@ -103,3 +109,55 @@ mixer.onclose=()=>{resetInput();mixMusic();$('#audioSettings').blur()};
 document.addEventListener('visibilitychange',mixMusic);
 window.addEventListener('pagehide',()=>{if(ac)for(const bus of [musicBus,effectsBus])bus.gain.setTargetAtTime(0,ac.currentTime,.02)});
 window.addEventListener('pageshow',mixMusic);
+
+// Frequency of the body, decay in seconds, playback level, in arsenal order.
+const shotProfiles=[
+ [164,.135,.67], // pistol
+ [ 86,.295,.82], // shotgun
+ [132,.115,.58], // rifle
+ [105,.105,.51], // machine gun
+ [205,.078,.46], // SMG
+ [ 94,.365,.84], // sniper
+ [310,.205,.53], // bow
+ [223,.149,.61]  // crossbow
+];
+const shotBuffers=[];
+function makeShot(family){
+ const [hz,decay]=shotProfiles[family],rate=ac.sampleRate;
+ const bow=family>=6,echo=Math.round(rate*.061);
+ const buffer=ac.createBuffer(1,Math.ceil(rate*decay)+2*echo,rate);
+ const data=buffer.getChannelData(0);
+ // Split noise into a sharp muzzle crack and a low, longer powder burst.
+ const cutoff=f=>1-Math.exp(-2*Math.PI*f/rate);
+ const bass=cutoff(hz*4),treble=cutoff(4600);
+ let low=0,high=0;
+ for(let i=0;i<rate*decay;i++){
+  const t=i/rate,u=t/decay,noise=Math.random()*2-1;
+  low+=bass*(noise-low);high+=treble*(noise-high);
+  const crack=(high-low)*Math.exp(-u*13);
+  const phase=2*Math.PI*hz*t;
+  let sample;
+  if(bow){
+   const string=Math.sin(phase+.65*Math.sin(phase*2))+.32*Math.sin(phase*3.02);
+   sample=.46*string*Math.exp(-u*5)+crack*(family===7?1.3:.4)
+          +high*3*u*Math.exp(-u*6)
+  }else{
+   const boom=Math.sin(phase*.68+10*(1-Math.exp(-t*140)));
+   sample=1.55*crack+(2.1*low+.59*boom)*Math.exp(-u*5.4)
+  }
+  // Short stone-wall reflections. Build once per family, never per pellet.
+  const dry=Math.tanh(sample)*Math.min(1,t*3500);
+  data[i]+=dry;data[i+echo]+=dry*.17;data[i+2*echo]+=dry*.065
+ }
+ return buffer
+}
+function playShot(family,level=1){
+ if(!effectsBus||!sfxVolume()||document.hidden)return;
+ const source=ac.createBufferSource(),gain=ac.createGain();
+ source.buffer=shotBuffers[family]??=makeShot(family);
+ source.playbackRate.value=.96+Math.random()*.08;
+ gain.gain.value=shotProfiles[family][2]*level;
+ source.connect(gain).connect(effectsBus);
+ source.onended=()=>{source.disconnect();gain.disconnect()};
+ source.start()
+}

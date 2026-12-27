@@ -24,19 +24,23 @@ function drawHero(){
  if(p.wait>0||s.load>0){box(x-9,y+13,18,3,'#050d1d');box(x-8,y+14,16*(1-(s.load>0?s.load/w.reload:p.wait/p.dodge)),1,s.load>0?'#ffc153':'#69eeff')}
 }
 function drawMob(m){
- let {x,y,type:t}=m,boss=m.boss,fly=t==='manta'||t==='orb'||t==='blink'||t==='bat'||t==='skull'||t==='wisp'||boss;
+ let {x,y,type:t}=m,boss=m.boss,fly=t==='manta'||t==='orb'||t==='blink'||t==='sun'||t==='pollen'||t==='moth'||t==='gear'||t==='bat'||t==='skull'||t==='wisp'||boss;
  let hop=fly?sin(age*6+m.t)*2-3:Math.abs(sin(m.t*5))*2;
  ellipse(x,y+m.r,1.23*m.r,3,'#06081788');
+ if(t==='gear'||t==='pendulum'){
+  g.save();g.translate(x,y+hop);g.rotate(t==='gear'?m.t*3:sin(m.t*3)*.63);
+  sprite(t,0,m.r,false,m.hit>0);g.restore()
+ }
  if(t==='marksman')gun(5,x,y+1,angle(m,p),.83,'#ff5648');
  if(t==='knight'){box(x+10,y-12,3,18,'#1c1830');box(x+11,y-12,2,11,'#ffc99b');box(x+8,y,7,2,'#c8833c')}
- sprite(t,x,y+m.r+hop,x>p.x,m.hit>0,boss?2:1);
+ if(t!=='gear'&&t!=='pendulum')sprite(t,x,y+m.r+hop,x>p.x,m.hit>0,boss?2:1);
  if(m.tell>0){glow(x,y,19,'#ff33229f');box(x-1,y-m.r-17,3,6,'#ffcc4e');box(x-1,y-m.r-10,3,2,'#ffeb95')}
  if(!boss&&m.hp<m.max){box(x-8,y-m.r-11,16,3,'#0b0d21');box(x-7,y-m.r-10,14*m.hp/m.max,1,'#ff4f65')}
 }
 function draw(){
  hud.clearRect(0,0,960,540);g=ctx;g.save();
  if(shake>0)g.translate(ri(-round(shake),round(shake)),ri(-round(shake),round(shake)));
- g.translate(-camX,-camY);terrain();
+ g.translate(-camX,-camY);terrain();drawSkills();
  glow(p.x,p.y,48,'#ffb34a1c');
  for(let b of blocks)glow(b.x+12,b.y+14,14,T[7]+'33');
  for(let i=0;i<26;i++){let x=18+(i*73)%682+sin(i+age)*6,y=370-((i*29+age*12)%304);g.globalAlpha=.35+.29*sin(age*2+i);box(x,y,1,2,T[7])}
@@ -49,7 +53,7 @@ function draw(){
  }
  box(191+camX,34+camY,98,14,'#090e22f0');label('第 '+wave+' 波敌人来袭',240,41,8,'#ffb26d');
  }
- for(let m of mobs)if(m.tell>0&&(m.type==='knight'||m.type==='hound'||m.type==='jackal'||m.type==='mantis'||m.type==='lancer'))for(let i=10;i<112;i+=5)box(m.x+i*cos(m.a),m.y+i*sin(m.a),3,3,'#ff764e');
+ for(let m of mobs)if(m.tell>0&&(m.type==='knight'||m.type==='hound'||m.type==='jackal'||m.type==='lancer'))for(let i=10;i<112;i+=5)box(m.x+i*cos(m.a),m.y+i*sin(m.a),3,3,'#ff764e');
  for(let o of [...mobs,p].sort((a,b)=>a.y-b.y)){if(o===p){if(p.hp>0)drawHero()}else drawMob(o)}
  if(lock&&lock.hp>0&&!cleared){
  const r=lock.r+5,x=round(lock.x),y=round(lock.y)-2;
@@ -65,6 +69,18 @@ function draw(){
  let {x,y,r,c}=b;glow(x,y,r*3.5,c+'88');
  if(guns[b.id]?.family>=6){
  g.save();g.translate(round(x),round(y));g.rotate(Math.atan2(b.dy,b.dx));box(-9,-1,10,2,'#86522f');box(-9,0,10,1,c);box(-1,-2,3,4,c);box(2,-1,2,2,'#fffbea');g.restore()
+ }else if(b.bad&&chapter>1){
+  g.save();g.translate(round(x),round(y));
+  if(chapter===2){
+   g.rotate(Math.atan2(b.dy,b.dx));box(-5,-1,11,3,c);box(-2,-2,5,5,c);box(0,-1,4,2,'#ffffff')
+  }else if(chapter===3){
+   g.rotate(PI/4);box(-4,-4,8,8,'#982744');box(-3,-3,6,6,c);box(-1,-1,2,2,'#fff')
+  }else if(chapter===4){
+   ellipse(0,0,r+1,r+1,'#6e1558');ellipse(0,0,r,r,c);box(-2,-2,2,2,'#fff')
+  }else{
+   g.rotate(age*4);box(-4,-4,8,8,c);box(-3,-3,6,6,'#321451');box(-1,-1,3,3,b.resume>0?'#ff3821':'#fff')
+  }
+  g.restore()
  }else if(b.bad){box(x-r-1,y-r+1,r*2+3,2*r-1,'#921944');box(x-r+1,y-r-1,2*r-1,2*r+3,c);box(x-r,y-r+1,2*r+1,2*r-1,c);box(x-1,y-1,3,3,'#ffeda0')}
  else{for(let i=1;i<5;i++)box(x-b.dx*.007*i-1,y-b.dy*.007*i-1,2,2,c+'90');box(x-r,y-r,2*r,2*r,c);box(x-1,y-1,2,2,'#ffffff')}
  }
@@ -92,6 +108,7 @@ function draw(){
  box(277,6,1,16,'#30405a');mini();
  label(cleared?'通道':'第'+wave+'/'+totalWaves+'波',336,9,7,'#94b0ca','left');label(cleared?'开放':(mobs.length+portals.length)+' 只',336,20,8,cleared?'#76efc2':'#ffc960','left');
  label('地图',381,9,7,'#94b0ca','left');label(roman[chapter],389,20,9,regionColors[chapter]);
+ if(mode==='play')updateSkillButton();
  const action=$('#advance');action.hidden=mode!=='play'||!near||!!finish;
  if(!action.hidden){let str=itemTitle(near)+(touch?'':'　[E]');if(action.textContent!==str)action.textContent=str}
  if(innerWidth<=innerHeight){$('#mobileHint').style.visibility=started?'hidden':'visible';
@@ -101,7 +118,9 @@ function draw(){
  let boss=mobs.find(m=>m.boss);
  if(boss){box(154,32,172,12,'#090f23');box(156,34,168*boss.hp/boss.max,8,'#bd3045');label('地狱  ·  '+lords[chapter]+'  '+roman[boss.rank+1],240,38,7)}
  if(!room&&!near&&!inHall()&&innerWidth>innerHeight){
- box(116,231,248,17,'#070e20e5');label(touch?'沿绿色箭头进入迷雾　·　自动锁定射击':'WASD 移动　 空格翻滚　 E 互动　 沿绿色箭头进入迷雾',240,239,8,'#ffe6b2')
+ box(116,231,248,17,'#070e20e5');
+ const hint=touch?'沿绿色箭头进入迷雾　·　自动锁定射击':'WASD 移动　 空格翻滚　 E 互动　 Q 技能';
+ label(progress()===11?'首领房已开启　·　沿金色箭头前进':hint,240,239,8,'#ffe6b2')
  }
 }
 let best=0;
@@ -109,8 +128,8 @@ try{best=Number(localStorage.emberBest)||0}catch{}
 function sfx(k){
  if(!effectsBus||!sfxVolume()||document.hidden)return;
  const freq={click:530,roll:335,go:210,kill:136,ouch:165,enemy:185,win:480,load:810};
- let v=freq[k]||[255,110,330,105,120,390,650,480][k]||200,t=ac.currentTime,d=k==='win'?.45:k==='ouch'?.25:k==='go'?.24:k==='roll'?.16:.095;
- let o=ac.createOscillator(),a=ac.createGain();o.type=k==='ouch'||k===1?'sawtooth':k==='click'||k==='win'?'sine':'triangle';
+ let v=freq[k],t=ac.currentTime,d=k==='win'?.45:k==='ouch'?.25:k==='go'?.24:k==='roll'?.16:.095;
+ let o=ac.createOscillator(),a=ac.createGain();o.type=k==='ouch'?'sawtooth':k==='click'||k==='win'?'sine':'triangle';
  o.frequency.setValueAtTime(v,t);o.frequency.exponentialRampToValueAtTime(k==='win'||k==='go'?v*2.4:v*.18,t+d);
  a.gain.setValueAtTime(.085,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(effectsBus);o.start(t);o.stop(t+d)
 }
@@ -125,29 +144,29 @@ function show(state,content=''){
  for(let sel of ['#cover','#menu','#record','#sparks'])$(sel).hidden=!home;
  $('#best').textContent=best;$('#world').hidden=home;$('#mapToggle').hidden=state!=='play';$('#status').hidden=home;$('#aim').hidden=home;
  $('#overlay').hidden=!content;$('#overlay').innerHTML=content?'<div class="panel">'+content+'</div>':'';
- $('#tools').classList.toggle('play',!home);$('#pause').hidden=home;$('#full').hidden=false;
- $('#advance').hidden=true;
+ $('#tools').classList.toggle('play',!home);$('#pause').hidden=!['play','pause','atlas','loot'].includes(state);$('#full').hidden=false;
+ ability.hidden=state!=='play';$('#advance').hidden=true;
  $('.pad').classList.toggle('shown',state==='play');document.body.classList.toggle('touch',touch);$('#mobileHint').hidden=home||!touch;
  if(document.activeElement)document.activeElement.blur()
 }
 function btn(id,txt,gold=true){return '<button class="pixel '+(gold?'gold':'')+'" id="'+id+'">'+txt+'</button>'}
 function guide(){
- show('guide','<h1>操作指南</h1><p>开局仅有白色小手枪。击败第 12 室首领解锁下一张地图。<br>绿色箭头进入迷雾，蓝色箭头返回已探索的房间。</p><div class="guide">'+
+ show('guide','<h1>操作指南</h1><p>进图选技能，按 Q 或点击右下角释放。击败第 12 室首领解锁下一张地图。<br>绿色箭头进入迷雾，蓝色箭头返回已探索的房间。</p><div class="guide">'+
  (touch?'<kbd>方向摇杆</kbd>只控制移动，遇敌自动开火<kbd>翻滚</kbd>松开摇杆后快速再推<kbd>靠近互动</kbd>使用宝箱、祭坛或招募点<kbd>小地图</kbd>点按查看已探索区域':'<kbd>WASD / 方向键</kbd>移动，遇敌自动开火<kbd>空格 / K</kbd>翻滚闪避<kbd>J / R</kbd>空房试射 / 装填<kbd>E</kbd>与附近设施互动<kbd>M / P / F</kbd>地图 / 暂停 / 全屏')+
- '</div><p>每图 0～2 个武器箱。清空第 2、5、8、11 室提升手中武器品质。<br>旧武器留在地上。天赋三选一。避开闪红的陷阱。<br>击杀有 0.8% 概率掉落红心，靠近回复 1 点生命。</p>'+btn('back','返回大厅'));
+ '</div><p>每图 0～2 个武器箱。清空 11 室后沿金色箭头挑战首领。<br>旧武器留在地上。天赋三选一。避开闪红的陷阱。<br>击杀有 0.8% 概率掉落红心，靠近回复 1 点生命。</p>'+btn('back','返回大厅'));
  $('#back').onclick=()=>show('menu')
 }
 function pause(){
  if(mode==='pause'||mode==='atlas'){show('play');return}
  if(mode==='loot'){show('play');return}
  if(mode!=='play'||finish)return;
- show('pause','<h1>冒险暂停</h1><p>'+areas[chapter]+'　·　'+here.title+'　·　已清空 '+rooms.slice(1).filter(r=>r.done).length+' / 12　·　得分 '+score+'</p><p>'+'<span style="color:'+inks[p.weapon.q]+'">'+grades[p.weapon.q]+weaponName(p.weapon)+'　伤害 '+powerOf(p.weapon)+'</span>'+'</p><p>佣兵　'+(ally?team[ally.id].name+' Lv.'+ally.level+'　生命 '+ally.hp+' / '+ally.max:'未招募')+'<br>天赋　'+(p.talents.map(i=>talents[i][0]).join(' · ')||'未选择')+'</p>'+btn('resume','继续冒险')+btn('home','结束本局',false));
+ show('pause','<h1>冒险暂停</h1><p>'+skills[p.skill].name+' · '+skills[p.skill].desc+'</p><p>'+areas[chapter]+'　·　'+here.title+'　·　已清空 '+rooms.slice(1).filter(r=>r.done).length+' / 12　·　得分 '+score+'</p><p>'+'<span style="color:'+inks[p.weapon.q]+'">'+grades[p.weapon.q]+weaponName(p.weapon)+'　伤害 '+powerOf(p.weapon)+'</span>'+'</p><p>佣兵　'+(ally?team[ally.id].name+' Lv.'+ally.level+'　生命 '+ally.hp+' / '+ally.max:'未招募')+'<br>天赋　'+(p.talents.map(i=>talents[i][0]).join(' · ')||'未选择')+'</p>'+btn('resume','继续冒险')+btn('home','结束本局',false));
  $('#resume').onclick=pause;$('#home').onclick=()=>{save();show('menu')}
 }
 function save(){best=Math.max(best,score);try{localStorage.emberBest=best}catch{}}
 function endGame(win){
  if(win&&chapter<5){
- save();show('crossing','<h1>' +areas[chapter]+'已清空</h1><p>已解锁　'+areas[chapter+1]+(progressSaved?'':'<br>浏览器禁止保存，关闭页面后将丢失解锁进度')+'<br>保留当前武器、天赋与存活的佣兵，恢复生命和护盾。</p>'+btn('cross','前往'+areas[chapter+1])+btn('home','返回大厅',false));
+ save();show('crossing','<h1>' +areas[chapter]+'已清空</h1><p>已解锁　'+areas[chapter+1]+(progressSaved?'':'<br>浏览器禁止保存，关闭页面后将丢失解锁进度')+'<br>保留武器、天赋和佣兵，恢复生命与护盾。<br>下一张地图解锁两项新技能。</p>'+btn('cross','前往'+areas[chapter+1])+btn('home','返回大厅',false));
  $('#cross').onclick=crossRealm;$('#home').onclick=()=>show('menu');return
  }
  save();show('end','<h1>'+(win?'虚空钟塔已征服':'火光熄灭')+'</h1><p>第 '+stage+' / 12 室　·　击败 '+kills+' 只怪物<br>得分 '+score+'　·　最高 '+best+'<br>战斗用时 '+Math.floor(time/60)+' 分 '+Math.floor(time%60)+' 秒</p>'+btn('retry','再来一局')+btn('home','返回大厅',false));
@@ -191,6 +210,10 @@ window.addEventListener('keydown',e=>{
  if(mixer.open){unlock();return}
  if(['Space','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
  if(e.repeat)return;unlock();keys[e.code]=true;
+ if(mode==='bossGate'&&e.code==='Escape'){$('#prepare').click();return}
+ if(mode==='skills'&&/^Digit[0-9]$/.test(e.code)){
+  document.querySelectorAll('.skillChoice')[(Number(e.code.at(-1))+9)%10]?.click();return
+ }
  if(e.code==='KeyM'){toggleAtlas();return}
  if(e.code==='KeyF'){e.preventDefault();toggleFull();return}
  if(e.code==='Escape'&&isFull())return;
@@ -201,6 +224,7 @@ window.addEventListener('keydown',e=>{
  if(mode==='loadout'&&document.querySelector('.catalog'))return;
  if(mode==='loot'||mode==='loadout'){if(/^Digit[1-8]$/.test(e.code))choose(+e.key-1);return}
  if(mode!=='play')return;
+ if(e.code==='KeyQ')castSkill();
  if(e.code==='KeyE')interact();
  if(e.code==='Space'||e.code==='KeyK')dodge();
  if(e.code==='KeyR')reload()

@@ -22,7 +22,11 @@ function roomCamera(){
 }
 let stage=0,hazards=[],slow=0;
 const waves=[[],['ssbsbm'],['sbbwm','kwbms'],['wwfsk','wsmbkw'],['ggawbd','bfkmgr'],['sggmrk','hmbdku'],['iafkmw','hgdkmi'],['rwwkhib','kghrmi','fbdawgu'],['K']];
-function discovered(){return rooms.filter(o=>o.seen)}
+const bossRoom=12;
+function visibleRoom(o){return o.seen||o.id===bossRoom}
+function discovered(){return rooms.filter(visibleRoom)}
+function bossLocked(d){return d.to===bossRoom&&progress()<11}
+function toBoss(d){return progress()===11&&here.bossExit===d.to}
 function progress(){return rooms.filter(o=>o.id&&o.done).length}
 function ammo(id,q=0){return {id,q,n:guns[id].mag,cd:0,load:0}}
 function powerOf(s){return round(guns[s.id].dmg*(1+s.q*.24)*p.power)}
@@ -46,15 +50,22 @@ function makeMap(){
  const edge=pick(edges);plan[edge.parent].n++;plan.push(edge)
  }
  }while(plan.length!==13||!plan.some(t=>t.n===2));
- rooms=plan.map(({col,row},id)=>buildRoom(col,row,id));
- for(const [i,t] of plan.entries()){
+ // Number by depth so room 12 is always a farthest leaf. Keep the original edges.
+ const ordered=[...plan].sort((a,b)=>a.depth-b.depth);
+ rooms=ordered.map(({col,row},id)=>buildRoom(col,row,id));
+ for(const [i,t] of ordered.entries()){
  if(i===0)continue;
- const child=rooms[i],parent=rooms[t.parent],x=child.col-parent.col,y=child.row-parent.row;
- parent.doors.push({to:i,x,y});child.doors.push({to:t.parent,x:-x,y:-y})
+ const child=rooms[i],parent=rooms[ordered.indexOf(plan[t.parent])],x=child.col-parent.col,y=child.row-parent.row;
+ parent.doors.push({to:i,x,y});child.doors.push({to:parent.id,x:-x,y:-y})
  }
+ // The tree has exactly one path from every room to the sealed entrance.
+ function markPath(id,from){
+  rooms[id].bossExit=from;
+  for(const d of rooms[id].doors)if(d.to!==from)markPath(d.to,id)
+ }
+ markPath(bossRoom,null);
  const n=pick([2,3,4,4,4,4]);
  const rewards=n===2?['chest','talent']:n===3?['hire','talent','hire']:['hire',...shuffle(['chest','talent']),'hire'];
- // The final encounter is always the last unexplored room, in either branch.
  const slots=n===2?[ri(1,4),ri(5,10)]:n===3?[ri(1,3),ri(4,7),ri(8,11)]:[ri(1,2),ri(3,5),ri(6,8),ri(9,11)];
  rewardsByStage=new Map(slots.map((v,i)=>[v,rewards[i]]));
  const candidates=shuffle([1,2,3,4,5,6,7,8,9,10,11].filter(i=>!rewardsByStage.has(i)));
@@ -66,7 +77,7 @@ function begin(area=startChapter){
  if(!isOpen(area))return;
  chapter=area;startChapter=area;carried=false;
  p={x:360,y:215,r:7,speed:111,hp:6,max:6,shield:2,cap:2,regen:0,inv:0,roll:0,wait:0,a:.16,weapon:ammo(0),power:1,velocity:1,critAmp:1.8,rate:1,crit:.06,dodge:1.6,talents:[],pierce:0,reload:1};
- kills=room=score=time=session=0;ally=null;stage=0;makeMap();enter(0);show('play')
+ kills=room=score=time=session=0;ally=null;stage=0;startMap()
 }
 function buildRoom(col,row,id){
  room=id;
@@ -84,12 +95,13 @@ function buildRoom(col,row,id){
  return {id,col,row,x:col*dxRoom,y:row*dyRoom,floor,theme:T,traps:[],hearts:[],items,doors,blocks,done:!id,seen:false}
 }
 function enter(id){
+ if(id===bossRoom&&progress()<11)return;
  here=rooms[id];room=id;T=here.theme;blocks=here.blocks;cleared=here.done;
  if(!here.seen){
- here.seen=true;here.stage=id?progress()+1:0;const titles=titlesFor();here.title=id?(here.stage===12?titles[12]:deck.pop()):titles[0];
+ here.seen=true;here.stage=id===bossRoom?12:id?progress()+1:0;const titles=titlesFor();here.title=id?(here.stage===12?titles[12]:deck.pop()):titles[0];
  const kind=weaponStages.has(here.stage)?'weapon':rewardsByStage.get(here.stage);if(kind)here.items.push({kind,x:360,y:215})
  }
- stage=here.stage;hazards=[];slow=0;glacier=3.6;
+ skillRings=[];stage=here.stage;hazards=[];slow=0;glacier=3.6;
  age=shake=red=finish=0;started=!!id;near=null;roomCamera();
  Object.assign(p,{inv:1,roll:0,wait:0,moving:false});
  if(ally)Object.assign(ally,{x:p.x+(p.x>660?-20:20),y:p.y,cd:.45});
@@ -113,18 +125,18 @@ function nextWave(){
  wave++;waveTimer=1.25;shots=[];portals=[];deploy(true);sfx('enemy')
 }
 function spawn(c,x,y){
- const [type,hp,speed,r]=chapter>=3?realmStats[c]:chapter===2?iceStats[c]:({s:['slime',32,30,7],b:['bat',23,49,7],m:['skull',50,30,8],k:['knight',85,35,8],K:['king',2630,40,16],a:['venom',55,26,8],f:['frost',48,31,8],d:['marksman',52,25,8],u:['summoner',71,23,8],
+ const [type,hp,speed,r]=chapter>=3?realmRosters[chapter-3][c]:chapter===2?iceStats[c]:({s:['slime',32,30,7],b:['bat',23,49,7],m:['skull',50,30,8],k:['knight',85,35,8],K:['king',2630,40,16],a:['venom',55,26,8],f:['frost',48,31,8],d:['marksman',52,25,8],u:['summoner',71,23,8],
  w:['spider',30,55,7],g:['golem',108,20,9],r:['wisp',42,34,7],i:['imp',49,38,8],h:['healer',55,27,8],t:['mite',16,58,5]})[c];
  const scale=carried?1.08+Math.min(.28,p.talents.length*.05):1;
  const factor=1.24+.081*(stage-1)+.083*(wave-1)+.048*(chapter-1);
  const boss=c==='K';
- let max=round(scale*(boss?3200+420*(chapter-1):hp*factor));
+ let max=round(scale*(boss?hp:hp*factor));
  mobs.push({type,x,y,r,max,hp:max,boss,rank:0,pulse:4,speed:(speed+stage*1.14)*(1.11+.02*(chapter-1)+.011*stage),cd:rand(.62,1.32),a:0,tell:0,rush:0,hit:0,t:rand(0,6),phase:0,side:pick([-1,1])})
 }
 function inHall(){return p.x<21||p.x>699||p.y<65||p.y>368}
 function walkMap(dx,dy){
  if(!cleared){move(p,dx,dy);roomCamera();return}
- const open=(x,y)=>here.doors.some(d=>d.x===x&&d.y===y);
+ const open=(x,y)=>here.doors.some(d=>d.x===x&&d.y===y&&!bossLocked(d));
  if(!inHall()){
  const x=p.x+dx,y=p.y+dy;
  if(Math.abs(y-215)<=19&&((x>699&&open(1,0))||(x<21&&open(-1,0)))){p.x=x;p.y=y}
@@ -141,7 +153,8 @@ function walkMap(dx,dy){
  if(fx>=1||fy>=1){
  const d=here.doors.find(d=>d.x===tx&&d.y===ty);
  p.x=clamp(p.x-dxRoom*tx,21,699);p.y=clamp(p.y-dyRoom*ty,65,368);
- enter(d.to)
+ if(d.to===bossRoom&&!rooms[d.to].seen)warnBoss(d);
+ else enter(d.to)
  }
 }
 function findNear(){
@@ -156,10 +169,8 @@ function clearRoom(){
  if(stage===12){finishChapter();score+=p.hp*100;finish=1.4;burst(p.x,p.y,'#ffd259',50,140);return}
  if([3,6,9,11].includes(stage))p.hp=Math.min(p.max,p.hp+(stage===11?2:1));
  p.shield=p.cap;p.regen=0;
- let grade=p.weapon.q+1;let up=grade<=4&&[2,5,8,11].includes(stage);
- if(up)p.weapon.q=grade;
  for(let o of here.items)burst(o.x,o.y,'#ffcf64',16);
- float(clamp(p.x,54,666),p.y-20,up?'武器提升至'+grades[p.weapon.q]:'地牢已清空 · 通道开启','#ffe187')
+ float(clamp(p.x,54,666),p.y-20,stage===11?'首领房已开启 · 跟随金色箭头':'地牢已清空 · 通道开启','#ffe187')
 }
 
 const team=[
@@ -177,7 +188,7 @@ function follow(dt){
  if(o.id===2&&o.heal<=0&&p.hp<p.max){p.hp++;o.heal=Math.max(7,16-(o.level-1)*3);float(p.x,p.y-18,'生命 +1','#8cffa3')}
  const m=mobs.filter(m=>clearLine(o,m)).sort((a,b)=>dist(o,a)-dist(o,b))[0];
  if(!m)return;o.a=angle(o,m);
- if(o.cd<=0){o.cd=t.delay/(1+.16*(o.level-1));shots.push({x:o.x,y:o.y,dx:cos(o.a)*396,dy:sin(o.a)*396,life:1.4,r:2,c:t.c,dmg:round(t.dmg*(1+(o.level-1)*.35)),id:t.gun,pierce:o.id===1?8:0,hits:[]});burst(o.x,o.y,t.c,3,25)}
+ if(o.cd<=0){o.cd=t.delay/(1+.16*(o.level-1));shots.push({x:o.x,y:o.y,dx:cos(o.a)*396,dy:sin(o.a)*396,life:1.4,r:2,c:t.c,dmg:round(t.dmg*(1+(o.level-1)*.35)),id:t.gun,pierce:o.id===1?8:0,hits:[]});burst(o.x,o.y,t.c,3,25);playShot(guns[t.gun].family,.4)}
 }
 const talents=[
  ['炽热核心','武器伤害提高 20%','#ff9254',()=>p.power*=1.2],
@@ -229,7 +240,7 @@ function interact(){
  }}))
  }
  }else{
- sub='选择一项武器升级，本局拾取新武器后依然生效';
+ sub='选择一项天赋，本局更换武器后依然生效';
  o.pool??=shuffle(talents.map((_,i)=>i).filter(i=>!p.talents.includes(i))).slice(0,3);
  if(o.pool.some(i=>p.talents.includes(i)))o.pool=shuffle(talents.map((_,i)=>i).filter(i=>!p.talents.includes(i))).slice(0,3);
  choices=o.pool.map(i=>({name:talents[i][0],desc:talents[i][1],c:talents[i][2],info:'武器天赋',tal:i,apply(){talents[i][3]();p.talents.push(i);o.used=true}}))

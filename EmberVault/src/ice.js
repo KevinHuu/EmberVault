@@ -8,141 +8,6 @@ const iceStats={
 };
 const icyPalette=['#112744','#183b59','#1d4868','#22577a','#518bb1','#92e9ff','#45789b','#89fffa','#225e78'];
 Object.assign(colors,{I:'#81e8ff',W:'#f6ffff',N:'#194290',B:'#367ed0',A:'#4cc5f8',P:'#ff82d3',V:'#9267de',S:'#c7baff'});
-Object.assign(sprites,{
-hound:[
-'..I..........W....',
-'..WI........WI....',
-'..WAI..IIIIWBA....',
-'...IWWWWWWWWAA....',
-'..INBAWWWWAANNI...',
-'..BNkkBWWBkkNNI...',
-'..NNFfkAAkfFNNI..I',
-'...NBWNNNNWBNI..IA',
-'....NAWkkWANBAAIA.',
-'...INBNWWNBNBBBA..',
-'..IABNNkkNNNNBA...',
-'..IWNNN..NNAAB....',
-'..AWI.....AWI.....'],
-manta:[
-'W.................W',
-'WI.......P.......IW',
-'.WI.....PWP.....IW.',
-'.IAWI..PVVVP..IWAI.',
-'..IABPPVSSSVPPBAI..',
-'..IABVSkffkSVVBAI..',
-'...IAVkPWWPkVAAI...',
-'....IBVkkkkVBBI....',
-'......BBVSVBB......',
-'........VSV........',
-'.........P.........'],
-orb:[
-'.....III.....',
-'...IIIIIWI...',
-'..WBNNNNNIW..',
-'.WBNVPPPVNBW.',
-'IBNVPSWWPVNBI',
-'IBNPSkkkSPNBI',
-'IBNPWkkkWPNBI',
-'IBNPSkkkSPNBI',
-'IBNVPSWWPVNBI',
-'.IANVPPPVNAI.',
-'..WANNNNNAW..',
-'...IIAAAII...',
-'.....III.....'],
-crab:[
-'W..I.........I..W',
-'WI.I..IIIII..I.IW',
-'IAIA.IWWWWWI.AIAI',
-'.BNBIWABNBAWIBNB.',
-'.IBNNANNNNNANNBI.',
-'..BNNkffkffkNNB..',
-'.AIANkFFkFFkNAIA.',
-'IB.NNBNNNNNBNN.BI',
-'W.ABNAAgggAANBA.W',
-'.ABINNggFggNNIBA.',
-'.W.IAANgggNAAI.W.',
-'...WB.......BW...'],
-drill:[
-'......WI......',
-'.....WIIW.....',
-'....WIIIAW....',
-'...WABBBBIW...',
-'...BBBggBBB...',
-'..ggggyygggg..',
-'.gBBWBBggBBBg.',
-'IBANNNNNNNNABI',
-'IBNkfFkkFfkNBI',
-'.gABNNNNNNBAg.',
-'..ggggyygggg..',
-'..NNgBNNBgNN..',
-'.BBNNB..BNNBB.',
-'.gggg....gggg.'],
-prism:[
-'.......W.......',
-'......WSW......',
-'.....WSSSW.....',
-'....WSPVPSS....',
-'.I.WSPVVVPSW.I.',
-'ISVSPNkkkNPSVSI',
-'.ISVNkfffkNVSI.',
-'..IVNfWWWfNVI..',
-'.ISVNkfffkNVSI.',
-'ISVSPNkkkNPSVSI',
-'.I.SSPVVVPSS.I.',
-'....SSPVPSW....',
-'.....SSSSW.....',
-'......SSW......',
-'.......S.......'],
-blink:[
-'...P.......P...',
-'..PSP.....PSP..',
-'..PVSWWWWWSPP..',
-'..SVVVVVVVVVS..',
-'.SVSSSSSSSSSVS.',
-'.SVNkkkkkkkNVS.',
-'.SVNkIIkIIkNVS.',
-'..SVNkWkWkNVS..',
-'...VSSVVVSSV...',
-'..PNNVSSSVNNP..',
-'.PPVNNNVNNNVPP.',
-'.P.VNNPSPNNV.P.',
-'...VVP...PVV...'],
-hive:[
-'..I...........I..',
-'..WI...III...IW..',
-'..AWI.WWWWW.IWA..',
-'...ABWIIIIIWBA...',
-'..IBNggyyyygNBI..',
-'..BNgkyWWWykgNB..',
-'.IBNkfWWFWWfkNBI.',
-'.WBNgkyWWWykgNBW.',
-'..ANggyyyyyggNA..',
-'.BAANNNgggNNNAAB.',
-'IBBANNWgggWNNABBI',
-'IW.BANNgggNNAB.WI',
-'.I..BNNNNNNNB..I.',
-'....II.....II....'],
-leviathan:[
-'.........II......W..........',
-'.........WWI....WI..........',
-'.W.......WAWI..WAI.........I',
-'.WI.....IWBAWAWWAI....I...IW',
-'..WI..IIWWWIIIIIWWII..WI.IWA',
-'..IWWWAAIIIIIIIIIAAWWI.AWWA.',
-'.IWWIAABBBBBBBBBBBBAWWIIAAN.',
-'.WAABBBNNNggggNNNNBBBAWWBN..',
-'WABBBNNNggyFFyggNNNNBBBAAN..',
-'IANNNkkkkggyyggkkkkkNNNAAN..',
-'IANNkffFkNggggNkFffkNNABBBI.',
-'.IBBBNNNNBBBBBBNNNNBBBBAAAWI',
-'..IAAWWWWWWWWWWWWWWIAANBB..W',
-'..WIIWNNWNNWNNWNNWNWAAI..I..',
-'.IWAABIWWWWWWWWWWWWBAI...W..',
-'WIAABNIBBBBggBBBBIAAAWI.....',
-'IABNN..IIAByyBAII..NNAWI....',
-'INN......IIggII......NABI...',
-'N..........II..........NN...']
-});
 function iceLayout(id){
  return id===0?[[102,108],[498,108],[102,259],[498,259]]:pick([
  [[92,118],[282,110],[508,118],[132,252],[318,260],[468,252]],
@@ -245,7 +110,10 @@ function iceShot(m,a,v,r=3,kind=''){
 function iceStrike(m){
  const a=m.a;
  switch(m.type){
- case 'hound':m.rush=.39;break;
+ case 'hound':
+ m.rush=.39;
+ for(const side of [-1,1])iceShot(m,a+side*.66,82,2,'cold');
+ break;
  case 'manta':
  for(let j of [-1,1])iceShot(m,a+j*.15,115,3,'return');break;
  case 'crab':
@@ -253,7 +121,10 @@ function iceStrike(m){
  case 'orb':
  for(let j=0;j<8;j++)iceShot(m,a+j*TAU/8,78,3,j%2?'':'cold');break;
  case 'prism':
- for(let j of [-1,0,1])iceShot(m,a+j*.085,217,3);break;
+ for(let j of [-1,0,1]){
+  iceShot(m,a+j*.26,158,3,'cold');shots.at(-1).ricochet=true
+ }
+ break;
  case 'blink':{
  for(let i=0;i<16;i++){
  let t=rand(0,TAU),x=p.x+cos(t)*118,y=p.y+sin(t)*118;
@@ -300,9 +171,14 @@ function polarEnemy(m,dt){
  }else{
  let dir=route(m);
  if(type!=='hound'&&d<142&&clearLine(m,p))dir=a+(d<70?PI:PI*.5*m.side);
- if(type==='manta')dir+=sin(m.t*5)*.6;
- const speed=m.speed*dt*(type==='crab'?1+.65*sin(m.t*6):1);
- move(m,cos(dir)*speed,sin(dir)*speed)
+ if(type==='manta')dir+=sin(m.t*4)*1.05;
+ if(type==='crab'&&clearLine(m,p)&&d<190)dir=a+Math.sign(sin(m.t*2))*PI/2;
+ const speed=(type==='prism'||type==='hive')&&clearLine(m,p)?0:m.speed;
+ // Ice preserves momentum, particularly for the whale and gliders.
+ const slide=1-Math.exp(-dt*(type==='leviathan'||type==='manta'?2:5));
+ m.glideX=(1-slide)*(m.glideX||0)+slide*cos(dir)*speed;
+ m.glideY=(1-slide)*(m.glideY||0)+slide*sin(dir)*speed;
+ move(m,m.glideX*dt,m.glideY*dt)
  }
  for(let o of mobs)if(o!==m&&dist(m,o)<m.r+o.r+2){let dir=angle(o,m);move(m,cos(dir)*dt*31,sin(dir)*dt*31)}
  if(dist(m,p)<m.r+p.r)hurt();
@@ -314,5 +190,5 @@ function crossRealm(){
  Object.assign(p,{x:360,y:215,hp:p.max,shield:p.cap,inv:1,regen:0,a:.16});
  p.weapon=ammo(p.weapon.id,p.weapon.q);
  if(ally)ally.hp=ally.max;
- makeMap();enter(0);show('play')
+ startMap()
 }

@@ -122,7 +122,7 @@ function road(d){
  let w=Math.min(12,length+(horiz?14:0)-i);box(i,-26,w,52,T[2]);box(i,-26,1,52,T[0]);box(i,-10,w,1,T[1]);box(i,9,w,1,T[1]);
  for(let v of [-1,1]){masonry(i,v*30-4,w,8,3);box(i,v*25,w,1,T[6])}
  }
- const color=link?'#79ffce':'#97b4e8';
+ const color=toBoss(d)?'#ffca51':link?'#79ffce':'#97b4e8';
  for(let i of [-4,-12,20,32]){
  for(let v=-6;v<=6;v++)box(i-Math.abs(v),v,3,1,color)
  }
@@ -140,7 +140,7 @@ function terrain(){
  box(camX,camY,480,270,'#060b19');
  g.drawImage(here.floor,0,0);
  for(let d of here.doors){
- if(!cleared){gate(d);continue}
+ if(!cleared||bossLocked(d)){gate(d);continue}
  if(inHall()&&rooms[d.to].seen)g.drawImage(rooms[d.to].floor,d.x*dxRoom,d.y*dyRoom);
  if(!rooms[d.to].seen){
  const u=d.x*dxRoom,v=d.y*dyRoom;
@@ -165,13 +165,13 @@ function terrain(){
  if(cleared){
  if(!inHall())for(let d of here.doors){
  const x=clamp(d.x===1?674:d.x===-1?46:412,camX+34,camX+446),y=clamp(d.y===1?357:d.y===-1?77:178,camY+42,camY+250);
- const txt=rooms[d.to].seen?'返回 '+rooms[d.to].title:'迷雾通道';
+ const txt=bossLocked(d)?'首领房 · 还差'+(11-progress())+'室':toBoss(d)?(d.to===bossRoom?'⚠ 首领房':'前往首领房'):rooms[d.to].seen?'返回 '+rooms[d.to].title:'迷雾通道';
  if(!rooms[d.to].seen)for(let i=0;i<15;i++){
  let xx=d.x?360+d.x*(352+6*sin(age+i)):336+i*3,yy=d.y?(d.y<0?56:376)+5*sin(age+i):190+i*3;
  glow(xx,yy,13,'#91adc947')
  }
- const tint=rooms[d.to].seen?'#acc4ea':'#90ffca';
- box(x-32,y-6,64,12,'#05132be6');label(txt,x-camX,y-camY,7,tint);
+ const tint=bossLocked(d)?'#ff8676':toBoss(d)?'#ffcf60':rooms[d.to].seen?'#acc4ea':'#90ffca';
+ box(x-34,y-6,68,12,'#05132be6');label(txt,x-camX,y-camY,7,tint);
  let ex=clamp(360+d.x*346,camX+9,camX+471),ey=clamp(215+d.y*156,camY+36,camY+261);
  if(d.x&&ex!==360+d.x*346||d.y&&ey!==215+d.y*156){
  g.save();g.translate(ex,ey);g.rotate(Math.atan2(d.y,d.x));box(-8,-10,16,20,'#061626ad');
@@ -188,12 +188,16 @@ function terrain(){
 function mini(){
  for(const o of discovered()){
  let x=286+o.col*13,y=5+o.row*6;
- for(let d of o.doors)if(d.to>o.id&&rooms[d.to].seen)box(Math.min(x,x+d.x*13),Math.min(y,y+d.y*6),d.x?14:1,d.y?7:1,o.done?'#61c6be':'#384862')
+ for(let d of o.doors)if(d.to>o.id&&visibleRoom(rooms[d.to]))box(Math.min(x,x+d.x*13),Math.min(y,y+d.y*6),d.x?14:1,d.y?7:1,o.done?'#61c6be':'#384862')
  }
  for(const o of discovered()){
  let x=286+o.col*13,y=5+o.row*6;
  box(x-4,y-2,9,5,o===here?'#ffdc69':o.done?'#42bfae':o.stage===12?'#fa6257':'#495875');
  box(x-3,y-1,7,3,o===here?'#f19831':o.done?'#217673':'#243149');
+ if(o.id===bossRoom&&o!==here){
+  box(x-4,y-2,9,5,progress()===11?'#ffcd55':'#f24d62');
+  box(x-2,y-1,1,2,'#200f22');box(x+1,y-1,1,2,'#200f22')
+ }
  if(o===here)box(x-1,y-1,3,3,'#fffad4')
  }
 }

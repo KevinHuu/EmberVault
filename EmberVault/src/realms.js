@@ -111,41 +111,17 @@ function realmLight(){
  else cog(x,y,19,12,T[5],T[1],age*.46)
  }
 }
-// Compact mirrored pixel masks. Each biome has its own four-tone ramp.
-const masks={
- jackal:'Y.......|YW.....Y|YMY...YW|.YMY.YWM|.MYWYYMM|.YMMkkkM|.Ykkffkk|..MMkkWW|...YYMkk|..YMYWWY|.WYMkMMM|.MY..YY.',
- scarab:'.......Y|..W...YY|..YY..WM|.M.YYYYM|..YMMMMk|YYMYWYMk|..MYWWYk|YYMYWYYk|..MYMYMk|.YYMMYMM|.Y..MMM.',
- sentry:'.......W|......WY|Y....WYY|YY..YMMM|.YWWYkkk|..YMkffW|.YWWYkkk|YY..YMMM|Y....WYY|......WY|.......W',
- asp:'....YYYY|...YWWYY|..YMMkkk|..YMkffk|...YYMkk|.....YWW|......MY|..YY..YM|.YMMYYYY|YMYWWMMM|.YMYYYYY',
- priest:'.......W|......WY|....YYYW|...YMMYM|..YWWWWW|..Ykkkkk|..YMkffk|..YMMkkk|...YYWWY|.YYMMYYM|.YWMYMMY|YMMMYWWY|YMYMMMMM|..YYMMMM',
- sun:'.......W|..Y...WW|...YYYYY|..YWWMMM|..YWYkkk|WWYYkffW|..YWYkkk|..YWWMMM|...YYYYY|..Y...WW|.......W',
- cobra:'...........W|...W......WY|..YY..Y..WYY|.WY..YWYYMMM|.YY.YMWYYYWW|.YMYMMMMYWWY|..YYkffkkMYM|..MYkWWfkkkk|..YMMkkkYYYY|...YYMWWWkkk|...MYMYWkffk|....YMMMkffk|.....YYMYkkk|.YYY..YMYWWY|YMMYY.YMMYYM|YYWMMYYMYMMY|.YMMMWWYYMMY|...YYYYYMMMM',
- mantis:'..Y.....|...Y..YW|.W..YYYR|.WY.YWWY|.WY.Ykkk|.YM.YkfW|..YM.MYM|...YYWMM|.YY..YWM|Y..YY.MM|...M...Y',
- pod:'......WW|....WYRY|..WYYRRY|.WYYYYYY|WYRYWWYY|YYYRYYYY|.MMMMMMM|...WkkkW|...Wkfkk|...YWWMM|..MM..YY',
- moth:'W.......|YW..Y...|YYW..Y..|YRYY..WW|YYRYY.YM|.YYYYkkf|..MMYMYM|.YRYM.YW|.YYM..YM|.M.....Y',
- vine:'Y.....WW|YY...YYY|.YM.YRYR|..Y.YYYW|..M.Mkkk|Y..MMkfW|.YY..MYM|...Y..YM|..Y.MMYY|.YMYYMYY|..M..YM.',
- pollen:'.....Y..|.Y....YW|..Y.YYYY|.YYWYYMM|.YYRYkkk|..YYMkfW|.YRYMkkk|..MYMYYM|....Y.YM|...M..Y.',
- bell:'....R..Y|...RWYYW|..YYWWYY|.WYYYRYR|.YYYYYYY|..YMMkkk|YYYYMkff|.M..YMMM|..M.Y.YM|.Y.Y..MY|...R.Y.Y',
- bloom:'.....W.....W|.W..WY....WY|.YW.WYY..WYB|.YYWYRYW.YRY|..YYYRRYYRYM|...YYRYMMYMM|..WWYMkkkYWW|.WYRMkkffkkY|.YYMYkfWWffk|..YMYMkkkkkk|...MYYWWYYWW|..YYMMYWWMMY|.WYRYMMYMWYM|.YYMMYMYYMYM|.Y..YMYYRMMY|...YYMMYMYMM|..YM..YMM.YY',
- lancer:'.....Y.W|.....YYY|..W..YMM|..WWYYYY|.Y. YWMMM|.Y..Ykff|..Y.YMMM|..YYYYWY|.WYMYMMY|.Y..YYMM|....MYYM|....YM..',
- pendulum:'......WY|......WY|......MY|....YYYY|..YYMMMM|.YMWYYMM|YMWYkkff|.YMWYYMM|..YYMMMM|....YYYY|......WY|.......W',
- gear:'......YW|..YY..YM|..YMWYYM|...YMMMY|..YYYkkk|YYMMYkfW|..YYYkkk|...YMMMY|..YMWYYM|..YY..YM|......YW',
- rook:'..YY.YY.|..WY.WYM|..YYYYYY|..YMMMMM|...Ykkff|...MYMMM|.YYYMWYY|.YMMYYMY|.YYMMYWM|..MYYYYY|.YMM..YM',
- hour:'..WWWWWW|..YYYYYY|...MWWWW|....MYWW|.....MYW|......MY|.....MYk|....MYkf|...MYMMM|..YYYYYY|..WWWWWW',
- warden:'W......Y|YW....YW|.YW..WYM|.YY.YYYM|.MY.Ykkf|..YMYkkk|.YYMMYYW|Y..YYMWY|..YYMYYM|.YMM..YM|.M...YM.',
- chronos:'W..........W|YY....W...WY|.YY..WY..WYM|..YY.YYYYYWW|..YMYMMYWWYY|...YYMMYYYYM|....MYMkkkYk|.YY.MYYkfWkk|.YMMYMMYkkkM|..WYMYMMYWWY|.YYMMYYMMYYM|YYMMMYYYWMMW|YMMYMYMYWffW|.Y.YMYMYWffW|...YYMMMWMMW|..YMM.YMYYYY|..YM..YMYMMY|..Y..YM..YM.'
-};
-const families=[['jackal','scarab','sentry','asp','priest','sun','cobra'],['mantis','pod','moth','vine','pollen','bell','bloom'],['lancer','gear','pendulum','rook','hour','warden','chronos']];
-const realmStats={};
-function defineRealm(){
- const n=chapter-3;
- const stats=[[33,46,7],[39,37,7],[44,27,7],[64,28,8],[58,25,8],[50,32,7],[3500,38,16]];
- families[n].forEach((t,i)=>realmStats['abcdefK'[i]]=[t,...stats[i]])
-}
-families.forEach((family,index)=>family.forEach(t=>{
- const ramp=['ygwl','mlwP','SVWP'][index];
- sprites[t]=masks[t].replaceAll(' ','').split('|').map(row=>{
- const a=row.replace(/[YMWR]/g,k=>ramp['YMWR'.indexOf(k)]);
- return a+[...a].reverse().slice(1).join('')
- })
-}));
+// Type, base HP, movement speed and collision radius for each biome.
+const realmRosters=[
+ {a:['jackal',31,54,7],b:['scarab',56,33,8],c:['sentry',42,18,7],d:['asp',39,39,7],
+  e:['priest',62,23,8],f:['sun',38,42,8],K:['cobra',3800,41,16]},
+ {a:['mantis',37,45,7],b:['pod',48,17,7],c:['moth',27,60,7],d:['vine',67,16,8],
+  e:['pollen',26,48,6],f:['bell',52,26,7],K:['bloom',4100,18,16]},
+ {a:['lancer',43,39,7],b:['gear',34,52,7],c:['pendulum',40,27,7],d:['rook',74,24,8],
+  e:['hour',39,36,7],f:['warden',64,35,8],K:['chronos',4400,33,16]}
+];
+const realmPacks=[
+ ['aabbcdda','bddacafe','cadaebcf','fbdacbea'],
+ ['bcacbced','dcaecbfa','bacfecda','fdacbeca'],
+ ['bbacdaba','dabcaebf','ecdfbabd','cfbadfea']
+];
