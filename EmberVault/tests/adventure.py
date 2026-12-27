@@ -33,6 +33,7 @@ CLEAR_FLOOR = """() => {
   p.x=360+d.x*339;p.y=d.y===1?368:d.y===-1?65:215;
   walkMap(d.x*140,d.y*140)
  };
+ const encountered=new Set();
  for(let i=1;i<12;i++){
   enter(i);
   check(stage===i&&mobs.length>0&&!mobs.some(m=>m.boss),'regular room');
@@ -47,7 +48,12 @@ CLEAR_FLOOR = """() => {
     step(.01);draw();
     check(trap.clock!==clock,'traps between waves');
     while(waveTimer>0)step(1/120);
-    check(mobs.length>0,'wave spawn')
+    check(mobs.length>0,'wave spawn');
+    const elite=mobs.find(m=>m.elite);
+    if([4,8,11].includes(i)&&wave===totalWaves){
+      check(elite&&elite.strong===(i===11)&&elite.elite.chapter===chapter,'elite tier');
+      encountered.add(elite.elite.id)
+    }else check(!elite,'unexpected elite')
    }
   }
   check(p.weapon.q===1&&progress()===i,'weapon or progress');
@@ -55,6 +61,7 @@ CLEAR_FLOOR = """() => {
    tryDoor();check(mode==='play'&&!inHall()&&room===parent,'sealed corridor')
   }
  }
+ check(encountered.size===3,'distinct elites');
  enter(parent);tryDoor();check(mode==='bossGate'&&!boss.seen,'boss prompt')
 }"""
 
@@ -99,7 +106,17 @@ with sync_playwright() as pw:
         else:
             assert page.locator(".skillChoice").count() == area
             assert js("Number($('.skillChoice').dataset.skill)") == area - 1
+            equipped = js("p.skill")
+            assert page.is_disabled("#reviewSkill")
+            page.keyboard.press("1")
+            assert js("mode==='skills'") and js("p.skill") == equipped
+            page.click("#reviewSkill")
+            assert js("mode==='skillConfirm'") and js("p.skill") == equipped
+            page.click("#reselect")
             page.click(".skillChoice")
+            page.click("#reviewSkill")
+            page.click("#equip")
+            assert js("p.skill") == area - 1
         assert js("[p.weapon.id,p.weapon.q,p.talents.length]") == [2, 1, 1]
         js("shoot()")
         assert js("shotBuffers[2].duration>0")
@@ -159,4 +176,27 @@ with sync_playwright() as pw:
     js((GAME.parent / "tests/combat.js").read_text())
     assert not errors, errors
     print("Passed combat checks")
+    js((GAME.parent / "tests/elements.js").read_text())
+    print("Passed elite AI, rewards, elemental reactions and forge")
+    page.tap("#practice")
+    page.select_option("#labFamily","1")
+    page.select_option("#labGun","17")
+    page.select_option("#labGrade","4")
+    page.select_option("#labSkill","4")
+    page.select_option("#labRune","水")
+    page.tap('[data-tab="1"]')
+    page.tap('[data-perk="16"]')
+    page.tap('[data-tab="2"]')
+    page.select_option("#labTarget","e1")
+    page.tap("#test-strong")
+    page.tap("#labApply")
+    assert js("lab.strong && lab.target==='e1' && p.perks.lightning && p.skill===4 && p.weapon.id===17")
+    page.wait_for_function("lab.total>0")
+    page.tap("#labEdit")
+    page.tap("#labExit")
+    page.click("#start")
+    page.click("#area1")
+    assert js(fresh) and js("!lab&&!p.weapon.element&&p.freeForge")
+    assert not errors, errors
+    print("Passed touch practice configuration and isolation")
     browser.close()

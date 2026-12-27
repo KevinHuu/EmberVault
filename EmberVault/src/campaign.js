@@ -1,6 +1,7 @@
 // Progress exists only between the beginning and the end of one run.
 try{localStorage.removeItem('emberClearedChapters')}catch{}
 function discardRun(){
+ lab=null;eliteDeck=[];
  p=ally=here=near=menuItem=lock=null;
  rooms=[];mobs=[];shots=[];hazards=[];portals=[];choices=[];fx=[];texts=[];traces=[];
  chapter=1;carried=false;cleared=false;

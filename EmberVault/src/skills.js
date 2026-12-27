@@ -14,14 +14,14 @@ const skills=[
 const ability=$('#ability');
 ability.onpointerdown=e=>{if(e.button===0)castSkill()};
 ability.onclick=e=>{if(e.detail===0)castSkill()};
-function readyAt(){return p.cooldowns[p.skill]||0}
+function readyAt(){return lab?.fast?p.activeUntil:p.cooldowns[p.skill]||0}
 function active(id){return p.skill===id&&p.activeUntil>session}
 function protectedHero(){return p.inv>0||p.roll>0||active(1)||active(4)}
 function skillIcon(id){
  return '<svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path fill-rule="evenodd" d="'+skills[id].icon+'"/></svg>'
 }
 function equip(id){
- if(!skills[id]||id>=chapter)return;
+ if(!skills[id]||(!lab&&id>=chapter))return;
  p.skill=id;
  const s=skills[id];
  ability.style.setProperty('--tone',s.tone);
@@ -32,18 +32,40 @@ function equip(id){
 }
 function startMap(){
  p.activeUntil=0;p.perfect=false;
+ eliteDeck=shuffle([0,1,2]).map(i=>3*(chapter-1)+i);
  makeMap();enter(0);
  if(chapter===1){equip(0);return}
+ chooseSkill();draw()
+}
+function chooseSkill(selected=-1){
  const order=[chapter-1,...Array.from({length:chapter-1},(_,i)=>i)];
  show('skills','<h1>'+areas[chapter]+' · 选择技能</h1><p>本关装备一个技能　·　空格或右下角按钮释放</p>'+
   '<div class="skillList">'+order.map(id=>{
    const s=skills[id];
-   const hint=id===chapter-1?'新解锁 · ':id===p.skill?'当前 · ':'';
+   const hint=id===chapter-1?'新解锁 · ':id===p.skill?'当前装备 · ':'';
    return '<button class="skillChoice" style="--tone:'+s.tone+'" data-skill="'+id+'">'+skillIcon(id)+
     '<b>'+s.name+'</b><small>'+hint+s.cd+' 秒</small><span>'+s.desc+'</span></button>'
-  }).join('')+'</div>');
- for(const b of document.querySelectorAll('.skillChoice'))b.onclick=()=>equip(Number(b.dataset.skill));
- draw()
+  }).join('')+'</div><p id="skillChange"></p>'+btn('reviewSkill','确认装备'));
+ const buttons=document.querySelectorAll('.skillChoice');
+ const review=$('#reviewSkill');
+ function select(id){
+  selected=id;
+  for(const b of buttons)b.setAttribute('aria-pressed',Number(b.dataset.skill)===selected);
+  review.disabled=selected<0;
+  $('#skillChange').textContent=selected<0?'请先选择技能':skillChange(id)
+ }
+ for(const b of buttons)b.onclick=()=>select(Number(b.dataset.skill));
+ select(selected);
+ review.onclick=()=>{
+  if(selected<0)return;
+  show('skillConfirm','<h1>确认装备'+skills[selected].name+'？</h1><p>'+skillChange(selected)+'<br>'+skills[selected].desc+
+   '<br>选定后本关无法更换。</p><div class="row controls">'+btn('reselect','重新选择',false)+btn('equip','确认装备')+'</div>');
+  $('#reselect').onclick=()=>chooseSkill(selected);
+  $('#equip').onclick=()=>equip(selected)
+ }
+}
+function skillChange(id){
+ return id===p.skill?'继续使用 '+skills[id].name:skills[p.skill].name+'　→　'+skills[id].name
 }
 function castSkill(){
  if(mode!=='play'||finish||mixer.open||session<readyAt()||inHall())return;

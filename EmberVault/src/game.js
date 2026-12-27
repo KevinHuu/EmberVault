@@ -34,7 +34,7 @@ function acquire(){
  let best=Infinity,visible=false;
  lock=null;aimHint='';
  for(const m of mobs){
- if(m.hp<=0||!clearLine(p,m))continue;
+ if(m.hp<=0||m.buried||!clearLine(p,m))continue;
  visible=true;
  const dx=m.x-p.x,dy=m.y-p.y,d=Math.hypot(dx,dy);
  const vx=m.tell>0?0:m.vx||0,vy=m.tell>0?0:m.vy||0;
@@ -56,20 +56,28 @@ function acquire(){
 function hurt(){
  if(cleared||finish)return;
  if(active(1)){parry();return}
- if(protectedHero())return;
+ if(protectedHero()||lab?.safe)return;
  if(p.shield>0)p.shield--;else p.hp--;
  p.inv=stage===12?.72:.87;p.regen=stage===12?5:3.9;shake=3;red=.24;burst(p.x,p.y,'#ff694c');sfx('ouch');
+ if(p.hp<=0&&lab){p.hp=p.max;p.shield=p.cap;p.inv=2;lab.deaths++;float(p.x,p.y-17,'已复活','#78ffaf');return}
  if(p.hp<=0){finish=.7;burst(p.x,p.y,'#ffbf46',35,125)}
 }
 function damage(m,b){
- if(m.hp<=0)return;m.hp-=b.dmg;m.hit=.045;if(b.chill&&!m.boss)m.chill=.85;
- burst(m.x,m.y,b.c,4);float(m.x+ri(-5,5),m.y-13,(b.crit?'✦':'')+b.dmg,b.crit?'#ffd251':'#fff4cf');
- if(m.hp<=0){kills++;if(!m.boss&&Math.random()<.008)here.hearts.push({x:m.x,y:m.y});
+ if(m.hp<=0||m.buried)return;
+ if(m.illusion){m.hp=0;burst(m.x,m.y,'#e090ff');return}
+ if(lab){lab.total+=Math.min(b.dmg,m.hp);lab.first??=session;lab.last=session}
+ m.hp-=b.dmg;m.hit=.045;if(b.chill&&!m.boss)m.chill=.85;
+ burst(m.x,m.y,b.c,4);float(m.x+ri(-5,5),m.y-13,(b.crit?'✦':'')+b.dmg,b.crit?'#ffd251':b.affinity>1?'#7bffb4':b.affinity<1?'#9aacc2':'#fff4cf');
+ if(m.hp<=0){
+ if(m.elite)eliteReward(m);
+ if(m.boss&&!lab)awardCrystal(m.profile.resist[0],3);
+ kills++;if(!lab&&!m.elite&&!m.boss&&Math.random()<.008)here.hearts.push({x:m.x,y:m.y});
  if(p.drain!=null&&++p.drain%8===0&&p.hp<p.max){p.hp++;float(p.x,p.y-18,'生命 +1','#94ffd0')}
  if(b.direct||b.id===-1)rewardKill();
  if(p.shards&&b.id!==-1)for(let i=0;i<6;i++)shots.push({x:m.x,y:m.y,dx:cos(i*PI/3)*160,dy:sin(i*PI/3)*160,life:.55,c:'#e291ff',r:2,id:-1,dmg:18,hits:[],pierce:0});
  if(m.type==='golem')for(let i of [-1,1])spawn('t',m.x+3*i,m.y);
- score+=(m.boss)?1500:m.max*3;burst(m.x,m.y,m.type==='slime'?'#41ffb2':'#ff9a46',18,90);sfx('kill')}
+ if(!lab)score+=m.boss?1500:m.strong?round(m.max*3*10/8):m.max*3;
+ burst(m.x,m.y,m.type==='slime'?'#41ffb2':'#ff9a46',18,90);sfx('kill')}
 }
 function hostile(m,a,s,r=3){s*=1.1+.024*(chapter-1)+.01*stage;shots.push({x:m.x,y:m.y,dx:cos(a)*s,dy:sin(a)*s,life:6,c:chapter===1?'#ff3658':trapInk[chapter],bad:true,r})}
 function woundAlly(){
@@ -82,7 +90,7 @@ function hazard(x,y,r,wait,life){
 }
 let glacier=3.6;
 function danger(dt){
- if(!active(2)&&chapter===2&&stage>=4&&!cleared&&mobs.length&&(glacier-=dt)<=0){
+ if(!lab&&!active(2)&&chapter===2&&stage>=4&&!cleared&&mobs.length&&(glacier-=dt)<=0){
  glacier=stage>=7?3.75:4.8;
  const axis=ri(0,1);
  const cx=clamp(p.x,50,670),cy=clamp(p.y,91,340);
@@ -93,15 +101,19 @@ function danger(dt){
  h.wait-=dt;
  if(h.wait>0)continue;
  if(h.life>0){
- if(dist(h,p)<h.r&&p.roll<=0)hurt();
- if(ally&&dist(h,ally)<h.r)woundAlly();
+ if(h.kind==='slow'){
+  if(dist(h,p)<h.r&&!protectedHero())p.timeField=session+.1
+ }else if(dist(h,p)<h.r&&p.roll<=0)hurt();
+ if(h.kind!=='slow'&&ally&&dist(h,ally)<h.r)woundAlly();
  h.life-=dt
  }
  }
  hazards=hazards.filter(h=>h.life>0)
 }
 function enemy(m,dt){
- if(active(2))return searchForHero(m,dt);
+ if(lab?.still||m.dummy||m.illusion){m.hit-=dt;return}
+ if(active(2)){m.buried=false;m.beam=0;return searchForHero(m,dt)}
+ if(m.elite)return eliteAI(m,dt);
  if(m.boss)hell(m,dt);
  if(chapter>=3)return realmEnemy(m,dt);
  if(chapter===2)return polarEnemy(m,dt);
@@ -192,11 +204,15 @@ function bullet(b,dt){
  let stop=!inside||blocks.some(w=>overlaps(b.x,b.y,1,w));
  if(!stop&&b.bad&&dist(b,p)<p.r+b.r-1&&p.roll<=0){
  if(b.ice&&!protectedHero()){slow=1.35;float(p.x,p.y-16,'冰缓','#9ffaff')}
+ if(b.pull&&b.pull.hp>0&&!protectedHero()){
+  const a=angle(p,b.pull);
+  for(let j=0;j<16&&dist(p,b.pull)>20;j++)move(p,cos(a)*5,sin(a)*5)
+ }
  hurt();stop=true
  }
  if(!stop&&b.bad&&ally&&ally.inv<=0&&dist(b,ally)<ally.r+b.r){woundAlly();stop=true}
  if(!stop&&!b.bad)for(let m of mobs){
- if(m.hp<=0||b.hits.includes(m)||dist(m,b)>b.r+m.r)continue;
+ if(m.hp<=0||m.buried||b.hits.includes(m)||dist(m,b)>b.r+m.r)continue;
  b.hits.push(m);if(b.direct)weaponHit(m,b);else damage(m,b);
  if(b.pierce--<=0){stop=true;break}
  }
@@ -219,7 +235,7 @@ function step(dt){
  if(p.shield<p.cap&&p.regen<=0){p.shield++;p.regen=stage===12?1.7:1.4;burst(p.x,p.y,'#75c8ff',6,32)}
  {const s=p.weapon;s.cd-=dt;if(s.load>0&&(s.load-=dt)<=0){s.n=capacity(guns[s.id]);s.bonus=p.perks.tactical?3:0;sfx('load')}}
  if(p.roll>0){walkMap(p.dx*dt*281,p.dy*dt*281);burst(p.x,p.y,'#72d9fe',1,23)}
- else {let speed=p.speed*(active(2)?1.5:1)*(cleared?1.33:slow>0?.68:1);walkMap(x*speed*dt,y*speed*dt)}
+ else {let speed=p.speed*(active(2)?1.5:1)*(cleared?1.33:p.timeField>session?.5:slow>0?.68:1);walkMap(x*speed*dt,y*speed*dt)}
  if(mode!=='play')return;
  p.moving=!!(x||y);findNear();follow(dt);
  if(waveTimer>0){
@@ -232,7 +248,9 @@ function step(dt){
  if(m.hp<=0)continue;
  tickElement(m,'burning','#ff813a');tickElement(m,'poison','#a3fa68');
  if(m.hp<=0)continue;
- const factor=m.frostUntil>session?(m.boss?.75:.5):m.chill>0?.65:1;
+ if(m.freezeUntil>session){m.hit-=dt;m.vx=m.vy=0;continue}
+ const reduction=Math.max(m.wetUntil>session?.2:0,m.frostUntil>session?m.frostPower:0,m.chill>0?.35:0);
+ const factor=1-reduction*(m.boss?.5:m.elite?(m.strong?.5:.7):1);
  if(m.chill>0)m.chill-=dt;
  enemy(m,dt*factor);
  if(dt>0){
@@ -251,10 +269,12 @@ function step(dt){
  if(cleared&&keys.KeyJ)shoot()
  }
  for(let b of shots)bullet(b,dt);
- shots=shots.filter(b=>b.life>0);mobs=mobs.filter(m=>m.hp>0);
+ shots=shots.filter(b=>b.life>0);mobs=mobs.filter(m=>m.hp>0&&(!m.parent||m.parent.hp>0));
  if(lock&&lock.hp<=0)lock=null;
  if(!mobs.length)aimHint='';
  if(cleared||waveTimer>0||finish)return;
+ if(lab){practiceStep();return}
+ if(!mobs.length&&hazards.some(h=>h.kind==='death'))return;
  if(stage===12&&!mobs.some(m=>m.boss)){for(let m of mobs)burst(m.x,m.y,'#ff9955');mobs=[];lock=null}
  if(!mobs.length){if(wave<totalWaves)nextWave();else clearRoom()}
 }

@@ -9,7 +9,13 @@ function encounter(){
  let s=chapter>2?packs[Math.min(3,Math.floor(stage/3)+k)]:packs[k%packs.length];
  const extras=chapter===1?'bsws':chapter===2?'HMHM':['aabd','cab','bad'][chapter-3];
  while(s.length<size)s+=pick(extras);
- return shuffle(s).join('')
+ const group=shuffle(s).join('');
+ const index=[4,8,11].indexOf(stage);
+ if(index>=0&&k===count-1){
+  here.eliteId=eliteDeck[index];
+  return '!'+group.slice(3)
+ }
+ return group
  })
 }
 function placeTraps(){

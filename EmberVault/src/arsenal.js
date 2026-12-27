@@ -30,8 +30,11 @@ for(let v=0;v<8;v++)for(let f=0;f<8;f++){
  len:base.len+[0,2,-1,0,3,1,-2,3][v],reload:f===6?delay:base.reload*[1,1.2,1,.9,1.1,1,.66,1.23][v],
  life:v===4?2:base.life,spd:round(base.spd*[1,.94,1,1.08,1.36,1,1.05,.94][v]),pierce:(base.pierce||0)+(v===4?2:v===1?1:0),chill:v===5,crit:v===3?.18:v===7?.1:0})
 }
+// Final white-grade damage per pellet, after family scaling.
+const tunedDamage={绯红大弓:50,幽林长弓:21,赤潮重炮:23,碎星短铳:16,金鬃火铳:11,
+ 蜂群散射:10,风羽弓:32,霜铃弓:36,霜花喷筒:14,长风猎枪:24};
 for(const w of guns){
- if(w!==guns[0])w.dmg=round(w.dmg*(w.family===6&&w.count>2?1.34:1.14));
+ if(w!==guns[0])w.dmg=tunedDamage[w.name]??round(w.dmg*(w.family===6&&w.count>2?1.34:1.14));
 }
 function rollGrade(){
  const x=Math.random();return x<.5?0:x<.77?1:x<.91?2:x<.98?3:4

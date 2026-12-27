@@ -188,7 +188,7 @@ function crossRealm(){
  if(mode!=='crossing'||chapter>=5||stage!==12||progress()!==12||p.hp<=0)return;
  chapter++;carried=true;
  Object.assign(p,{x:360,y:215,hp:p.max,shield:p.cap,inv:1,regen:0,a:.16});
- p.weapon=ammo(p.weapon.id,p.weapon.q);
+ p.weapon={...ammo(p.weapon.id,p.weapon.q),element:p.weapon.element};
  if(ally)ally.hp=ally.max;
  startMap()
 }

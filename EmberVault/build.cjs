@@ -16,6 +16,9 @@ const scripts = [
   "campaign.js",
   "mixer.js",
   "skills.js",
+  "elements.js",
+  "elites.js",
+  "practice.js",
   "ui.js",
   "atlas.js"
 ];
@@ -23,7 +26,7 @@ const tracks = ['ember','frost','eclipse','grove','clock'].map((name,i) =>
   `<script type="application/octet-stream" id="bg-${i+1}">${asset(name+'-loop.mp3')}</script>`
 );
 const html = read('main.html')
-  .replace('/*SKILLS*/', () => read('skills.css'))
+  .replace('/*SKILLS*/', () => read('skills.css') + '\n' + read('adventure.css'))
   .replace('MENU_AUDIO', asset('menu-loop.mp3'))
   .replace('<!--TRACKS-->', () => tracks.join('\n'))
   .replace('COVER', asset('cover.png'))

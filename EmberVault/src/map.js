@@ -15,7 +15,7 @@ let wave=0,totalWaves=1,waveTimer=0,portals=[],mobs=[],shots=[],fx=[],texts=[],b
 let keys={},left={x:0,y:0},touch=matchMedia('(pointer:coarse)').matches;
 let rooms=[],here,camX=0,camY=0,ally=null,near=null,menuItem=null,session=0;
 const dxRoom=816,dyRoom=440;
-function weaponName(s){return guns[s.id].name}
+function weaponName(s){return (s.element?elements[s.element].name+'·':'')+guns[s.id].name}
 function roomCamera(){
  camX=clamp(round(p.x-240),0,240);
  camY=clamp(round(p.y-155),0,120)
@@ -75,8 +75,10 @@ function makeMap(){
 let rewardsByStage,deck,weaponStages;
 function begin(){
  discardRun();
- p={x:360,y:215,r:7,speed:111,hp:6,max:6,shield:2,cap:2,regen:0,inv:0,roll:0,skill:0,cooldowns:[],activeUntil:0,a:.16,weapon:ammo(0),power:1,velocity:1,critAmp:1.8,rate:1,crit:.06,talents:[],perks:{},heat:0,lastShot:-Infinity,pierce:0,reload:1};
- startMap()
+ createHero();startMap()
+}
+function createHero(){
+ p={x:360,y:215,r:7,crystals:{},freeForge:true,speed:111,hp:6,max:6,shield:2,cap:2,regen:0,inv:0,roll:0,skill:0,cooldowns:[],activeUntil:0,a:.16,weapon:ammo(0),power:1,velocity:1,critAmp:1.8,rate:1,crit:.06,talents:[],perks:{},heat:0,lastShot:-Infinity,pierce:0,reload:1};
 }
 function buildRoom(col,row,id){
  room=id;
@@ -98,6 +100,7 @@ function enter(id){
  here=rooms[id];room=id;T=here.theme;blocks=here.blocks;cleared=here.done;
  if(!here.seen){
  here.seen=true;here.stage=id===bossRoom?12:id?progress()+1:0;const titles=titlesFor();here.title=id?(here.stage===12?titles[12]:deck.pop()):titles[0];
+ if([0,6,11].includes(here.stage))here.items.push({kind:'forge',x:id?288:360,y:id?215:182});
  const kind=weaponStages.has(here.stage)?'weapon':rewardsByStage.get(here.stage);if(kind)here.items.push({kind,x:360,y:215})
  }
  traces=[];p.streakTarget=null;stage=here.stage;hazards=[];slow=0;glacier=3.6;
@@ -121,16 +124,19 @@ function deploy(wait){
  }
 }
 function nextWave(){
- wave++;waveTimer=1.25;shots=[];portals=[];deploy(true);sfx('enemy')
+ wave++;shots=[];portals=[];deploy(true);
+ const warning=portals.some(o=>o.c==='!');
+ waveTimer=warning?2:1.25;sfx('enemy');if(warning)eliteSound()
 }
 function spawn(c,x,y){
+ if(c==='!')return spawnElite(here.eliteId,x,y,stage===11);
  const [type,hp,speed,r]=chapter>=3?realmRosters[chapter-3][c]:chapter===2?iceStats[c]:({s:['slime',32,30,7],b:['bat',23,49,7],m:['skull',50,30,8],k:['knight',85,35,8],K:['king',2630,40,16],a:['venom',55,26,8],f:['frost',48,31,8],d:['marksman',52,25,8],u:['summoner',71,23,8],
  w:['spider',30,55,7],g:['golem',108,20,9],r:['wisp',42,34,7],i:['imp',49,38,8],h:['healer',55,27,8],t:['mite',16,58,5]})[c];
  const scale=carried?1.08+Math.min(.28,p.talents.length*.05):1;
  const factor=1.24+.081*(stage-1)+.083*(wave-1)+.048*(chapter-1);
  const boss=c==='K';
  let max=round(scale*(boss?hp:hp*factor));
- mobs.push({type,x,y,r,max,hp:max,boss,rank:0,pulse:4,speed:(speed+stage*1.14)*(1.11+.02*(chapter-1)+.011*stage),cd:rand(.62,1.32),a:0,tell:0,rush:0,hit:0,t:rand(0,6),phase:0,side:pick([-1,1])})
+ mobs.push({type,x,y,r,max,hp:max,boss,profile:boss?bossProfiles[chapter]:null,rank:0,pulse:4,speed:(speed+stage*1.14)*(1.11+.02*(chapter-1)+.011*stage),cd:rand(.62,1.32),a:0,tell:0,rush:0,hit:0,t:rand(0,6),phase:0,side:pick([-1,1])})
 }
 function inHall(){return p.x<21||p.x>699||p.y<65||p.y>368}
 function walkMap(dx,dy){
@@ -200,12 +206,13 @@ const talents=[
  ['致命一击','暴击伤害提升至 2.5 倍，暴击率增加 10 个百分点','#ffc278',()=>{p.critAmp=2.5;p.crit+=.1}]
 ];
 function itemTitle(o){
- return o.kind==='drop'?'拾取 '+grades[o.weapon.q]+guns[o.weapon.id].name:o.kind==='weapon'?'开启武器箱':o.kind==='hire'?(ally?'升级佣兵':'招募佣兵'):o.kind==='talent'?'天赋祭坛':'开启宝箱'
+ return o.kind==='forge'?'附魔台':o.kind==='drop'?'拾取 '+grades[o.weapon.q]+weaponName(o.weapon):o.kind==='weapon'?'开启武器箱':o.kind==='hire'?(ally?'升级佣兵':'招募佣兵'):o.kind==='talent'?grades[o.q||0]+'天赋祭坛':'开启宝箱'
 }
 function interact(){
  if(!near||mode!=='play'||finish)return;
  const o=menuItem=near;let kind=o.kind;
  let title=itemTitle(o),sub='';
+ if(kind==='forge')return forge();
  if(kind==='weapon'){
  const weapon=ammo(ri(0,guns.length-1),rollGrade());
  o.used=true;
@@ -216,8 +223,8 @@ function interact(){
  }else if(kind==='drop'){
  const next=o.weapon,cur=p.weapon,w=guns[next.id];
  title='拾取武器';
- sub='当前为'+grades[cur.q]+guns[cur.id].name+'，伤害 '+powerOf(cur)+(guns[cur.id].count>1?'×'+guns[cur.id].count:'')+'<br>拾取后旧武器留在地上，天赋保留';
- choices=[{name:grades[next.q]+w.name,desc:w.desc,c:inks[next.q],gun:next.id,
+ sub='当前为'+grades[cur.q]+weaponName(cur)+'，伤害 '+powerOf(cur)+(guns[cur.id].count>1?'×'+guns[cur.id].count:'')+'<br>拾取后旧武器留在地上，天赋保留';
+ choices=[{name:grades[next.q]+weaponName(next),desc:w.desc,c:inks[next.q],gun:next.id,
  info:categories[w.family]+'　伤害 '+powerOf(next)+(w.count>1?'×'+w.count:'')+'　弹量 '+next.n+'/'+capacity(w),
  apply(){p.weapon=next;o.weapon=cur;p.streakTarget=null;p.lastShot=-Infinity;ensureAmmo()}}]
  }else if(kind==='chest'){
@@ -240,9 +247,8 @@ function interact(){
  }
  }else{
  sub='选择一项天赋，本局更换武器后依然生效';
- o.pool??=shuffle(talents.map((_,i)=>i).filter(i=>!p.talents.includes(i))).slice(0,3);
- if(o.pool.some(i=>p.talents.includes(i)))o.pool=shuffle(talents.map((_,i)=>i).filter(i=>!p.talents.includes(i))).slice(0,3);
- choices=o.pool.map(i=>({name:talents[i][0],desc:talents[i][1],c:talents[i][2],info:talentGroup(i),tal:i,apply(){learnTalent(i);o.used=true}}))
+ if(!o.pool||o.pool.some(i=>p.talents.includes(i)))o.pool=altarPool(o.q||0);
+ choices=o.pool.map(i=>({name:talents[i][0],desc:talents[i][1],c:inks[tierOf[i]],info:grades[tierOf[i]]+' · '+talentGroup(i),tal:i,apply(){learnTalent(i);o.used=true}}))
  }
  cards(title,sub)
 }

@@ -48,7 +48,7 @@
   Math.random=()=>.1;
   const bullet1=fire();
   check(shots.length===4&&p.weapon.n===11&&bullet1.r===3.6&&p.velocity===.9,'ballistics');
-  check(shots[3].dmg===bullet1.dmg*.25,'side shots');
+  check(shots[3].dmg===bullet1.dmg*.15,'side shots');
   learn('墙壁反弹');learn('追踪弹头');learn('弹射子弹');
   const b=fire(),value=b.dmg;
   b.x=705;bullet(b,.01);
@@ -58,10 +58,10 @@
   check(round1.dy>0,'homing');
   hit(m);check(shots.at(-1).id===-1&&!shots.at(-1).direct,'chain bounded');
   init();
-  for(const i of [14,15,16,17,18,19])learnTalent(i);
+  for(const i of [15,16,17,18,19])learnTalent(i);
   const a=target(),other=target(455);Math.random=()=>.1;
   hit(a);
-  check(a.burning&&a.poison.layers===1&&a.frostUntil===session+2&&a.x>415,'elements');
+  check(a.poison.layers===1&&a.frostUntil===session+2&&a.x>415,'elements');
   check(traces.length===2&&other.hp<1000,'lightning and explosion');
   for(let i=0;i<6;i++)hit(a);
   check(a.poison.layers===5,'poison cap');
@@ -87,11 +87,11 @@
   const shot={dmg:100,travel:320};
   learn('满血压制');check(impactPower(one,shot)===160,'opener');
   one.hp=200;learn('斩杀');check(impactPower(one,shot)===150,'execution');
-  one.hp=500;one.boss=true;learn('巨人杀手');check(impactPower(one,shot)===130,'boss');
+  one.hp=500;one.boss=true;learn('巨人杀手');check(impactPower(one,shot)===120,'boss');
   one.boss=false;learn('近距离作战');check(impactPower(one,shot)===140,'close');
   one.x=600;learn('远程狙击');check(impactPower(one,shot)===150,'range');
   learn('连续命中');for(let i=0;i<12;i++)impactPower(one,shot);
-  check(impactPower(one,shot)===210,'combo cap');impactPower(two,shot);
+  check(impactPower(one,shot)===188,'combo cap');impactPower(two,shot);
   check(impactPower(one,shot)===150,'combo reset');
   Math.random=random;
   enter(0);here.items.push({kind:'talent',x:p.x,y:p.y});findNear();interact();
