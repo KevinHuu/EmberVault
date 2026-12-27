@@ -177,7 +177,7 @@ function follow(dt){
  if(o.id===2&&o.heal<=0&&p.hp<p.max){p.hp++;o.heal=Math.max(7,16-(o.level-1)*3);float(p.x,p.y-18,'生命 +1','#8cffa3')}
  const m=mobs.filter(m=>clearLine(o,m)).sort((a,b)=>dist(o,a)-dist(o,b))[0];
  if(!m)return;o.a=angle(o,m);
- if(o.cd<=0){o.cd=t.delay/(1+.16*(o.level-1));shots.push({x:o.x,y:o.y,dx:cos(o.a)*396,dy:sin(o.a)*396,life:1.4,r:2,c:t.c,dmg:round(t.dmg*(1+(o.level-1)*.35)),id:t.gun,pierce:o.id===1?8:0,hits:[]});burst(o.x,o.y,t.c,3,25)}
+ if(o.cd<=0){o.cd=t.delay/(1+.16*(o.level-1));shots.push({x:o.x,y:o.y,dx:cos(o.a)*396,dy:sin(o.a)*396,life:1.4,r:2,c:t.c,dmg:round(t.dmg*(1+(o.level-1)*.35)),id:t.gun,pierce:o.id===1?8:0,hits:[]});burst(o.x,o.y,t.c,3,25);playShot(guns[t.gun].family,.4)}
 }
 const talents=[
  ['炽热核心','武器伤害提高 20%','#ff9254',()=>p.power*=1.2],

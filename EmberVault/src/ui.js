@@ -109,8 +109,8 @@ try{best=Number(localStorage.emberBest)||0}catch{}
 function sfx(k){
  if(!effectsBus||!sfxVolume()||document.hidden)return;
  const freq={click:530,roll:335,go:210,kill:136,ouch:165,enemy:185,win:480,load:810};
- let v=freq[k]||[255,110,330,105,120,390,650,480][k]||200,t=ac.currentTime,d=k==='win'?.45:k==='ouch'?.25:k==='go'?.24:k==='roll'?.16:.095;
- let o=ac.createOscillator(),a=ac.createGain();o.type=k==='ouch'||k===1?'sawtooth':k==='click'||k==='win'?'sine':'triangle';
+ let v=freq[k],t=ac.currentTime,d=k==='win'?.45:k==='ouch'?.25:k==='go'?.24:k==='roll'?.16:.095;
+ let o=ac.createOscillator(),a=ac.createGain();o.type=k==='ouch'?'sawtooth':k==='click'||k==='win'?'sine':'triangle';
  o.frequency.setValueAtTime(v,t);o.frequency.exponentialRampToValueAtTime(k==='win'||k==='go'?v*2.4:v*.18,t+d);
  a.gain.setValueAtTime(.085,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(effectsBus);o.start(t);o.stop(t+d)
 }

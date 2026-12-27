@@ -27,7 +27,8 @@ function floorEffects(dt){
  if(p.hp>=p.max||dist(p,h)>19)return true;
  p.hp++;burst(h.x,h.y,'#ff6788',12);float(h.x,h.y-15,'生命 +1','#ff9299');sfx('load');return false
  });
- if(cleared||!mobs.length)return;
+ // Traps keep cycling during the portal countdown between waves.
+ if(cleared)return;
  for(let t of here.traps){
  const period=stage===12?3.9:5.2;
  t.clock=(age+t.offset)%period;
@@ -43,7 +44,7 @@ function floorEffects(dt){
 }
 const trapInk=['','#ff7535','#7bfbff','#ffdc46','#b2ff65','#ed83ff'];
 function drawFloorEffects(){
- if(!cleared&&mobs.length)for(const t of here.traps){
+ if(!cleared)for(const t of here.traps){
  const {x,y,active,warning}=t,c=active?trapInk[chapter]:warning?(sin(age*13)>0?'#ff4747':'#ffe599'):'#90859e';
  box(x-15,y-15,30,30,'#0b1025bf');box(x-14,y-14,28,28,c);box(x-13,y-13,26,26,'#1b1a32');
  if(active)glow(x,y,28,c+'aa');

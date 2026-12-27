@@ -68,7 +68,7 @@ function shoot(){
  let a=p.a+offset,crit=Math.random()<p.crit+(w.crit||0);
  shots.push({x:p.x+cos(a)*6,y:p.y+sin(a)*6,dx:cos(a)*w.spd*p.velocity,dy:sin(a)*w.spd*p.velocity,life:flight(w),r:2,c:inks[s.q],pierce:(w.pierce||0)+p.pierce,dmg:round(powerOf(s)*(crit?p.critAmp:1)),crit,chill:w.chill,id:s.id,hits:[]})
  }
- burst(p.x+cos(p.a)*16,p.y+sin(p.a)*16,inks[s.q],4,34);shake=Math.max(shake,w.family===1||w.family===5?1.9:.65);sfx(w.family)
+ burst(p.x+cos(p.a)*16,p.y+sin(p.a)*16,inks[s.q],4,34);shake=Math.max(shake,w.family===1||w.family===5?1.9:.65);playShot(w.family)
 }
 function hurt(){
  if(p.inv>0||cleared||finish)return;
