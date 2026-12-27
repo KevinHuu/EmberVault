@@ -77,7 +77,10 @@ function hurt(){
  if(p.hp<=0){finish=.7;burst(p.x,p.y,'#ffbf46',35,125)}
 }
 function damage(m,b){
- if(m.hp<=0)return;m.hp-=b.dmg;m.hit=.045;if(b.chill&&!m.boss)m.chill=.85;
+ if(m.hp<=0)return;m.hp-=b.dmg;m.hit=.045;
+ // A burst cannot skip a shield phase before the next simulation step.
+ if(study.enabled&&m.boss&&m.rank<2)m.hp=Math.max(m.hp,Math.floor(m.max*bossThresholds[m.rank]));
+ if(b.chill&&!m.boss)m.chill=.85;
  burst(m.x,m.y,b.c,4);float(m.x+ri(-5,5),m.y-13,(b.crit?'✦':'')+b.dmg,b.crit?'#ffd251':'#fff4cf');
  if(m.hp<=0){kills++;if(!m.boss&&Math.random()<.008)here.hearts.push({x:m.x,y:m.y});
  if(p.drain!=null&&++p.drain%8===0&&p.hp<p.max){p.hp++;float(p.x,p.y-18,'生命 +1','#94ffd0')}
@@ -115,7 +118,11 @@ function danger(dt){
  hazards=hazards.filter(h=>h.life>0)
 }
 function enemy(m,dt){
- if(m.boss)hell(m,dt);
+ if(m.boss){
+  if(m.stun>0){m.stun-=dt;m.hit-=dt;return}
+  hell(m,dt);
+  if(study.blocked)return
+ }
  if(chapter>=3)return realmEnemy(m,dt);
  if(chapter===2)return polarEnemy(m,dt);
  let boss=m.type==='king',mage=m.type==='skull',knight=m.type==='knight',d=dist(m,p),a=angle(m,p),rage=m.hp<m.max/2;
@@ -206,10 +213,11 @@ function bullet(b,dt){
  }
 }
 function step(dt){
+ if(study.expired())return;
  age+=dt;session+=dt;shake=Math.max(0,shake-dt*12);red-=dt;
  fx=fx.filter(o=>{o.x+=o.dx*dt;o.y+=o.dy*dt;o.dy+=dt*70;return (o.life-=dt)>0});
  texts=texts.filter(o=>{o.y-=dt*21;return(o.life-=dt)>0});
- if(finish){finish-=dt;if(finish<=0)endGame(p.hp>0);return}
+ if(finish){finish-=dt;if(finish<=0&&(p.hp>0||!study.revive()))endGame(p.hp>0);return}
  let [x,y]=vector();
  if(x||y)started=true;
  danger(dt);floorEffects(dt);
@@ -229,6 +237,7 @@ function step(dt){
  for(let m of mobs){
  const x=m.x,y=m.y;
  if(m.chill>0){m.chill-=dt;enemy(m,dt*.65)}else enemy(m,dt);
+ if(study.blocked||finish)return;
  if(dt>0){
  const k=m.vx===undefined||m.rush>0?1:1-Math.exp(-dt*36);
  m.vx=(m.vx||0)*(1-k)+k*(m.x-x)/dt;

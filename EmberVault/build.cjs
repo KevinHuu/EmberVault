@@ -13,10 +13,13 @@ const scripts = [
   "game.js",
   "campaign.js",
   "mixer.js",
+  "questions.js",
+  "study.js",
   "ui.js",
   "atlas.js"
 ];
 const html = read('main.html')
+  .replace('/*STUDY_CSS*/', () => read('study.css'))
   .replace('MENU_AUDIO', asset('menu-loop.mp3'))
   .replace('MUSIC_DATA', asset('ember-loop.mp3'))
   .replace('COVER', asset('cover.png'))

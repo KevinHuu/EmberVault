@@ -77,8 +77,9 @@ function fan(m,a,n,gap,v,special=''){
  if(special==='time'){b.stall=.45;b.c='#ce93ff'}
  }
 }
+const bossThresholds=[.67,.32];
 function hell(m,dt){
- const tier=m.hp<=m.max*.32?2:m.hp<=m.max*.67?1:0;
+ const tier=m.hp<=m.max*bossThresholds[1]?2:m.hp<=m.max*bossThresholds[0]?1:0;
  if(tier>m.rank){
  m.rank=tier;shake=3;burst(m.x,m.y,regionColors[chapter],22);
  float(p.x,p.y-23,tier===1?'首领狂暴':'终极阶段','#ff876e');
@@ -87,7 +88,7 @@ function hell(m,dt){
  const x=j?640:80,y=p.y<215?333:95;
  if(mobs.length<6)spawn(add[j],x,y)
  }
- m.pulse=1.6
+ m.pulse=1.6;study.shield(m)
  }
  if((m.pulse-=dt)>0)return;
  m.pulse=5.4-.65*tier;

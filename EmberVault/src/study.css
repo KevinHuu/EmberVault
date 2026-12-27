@@ -1,0 +1,68 @@
+#learn{margin-top:1.2cqw;--edge:#85f2dc;--base:#12515b;--light:#247079;--deep:#092f42;color:#caffef}
+#menu .en{margin-bottom:3cqw}
+.menuLinks{margin-top:.75cqw;gap:1.25cqw}
+.menuLinks button{min-height:max(34px,3.5cqw);font-size:max(13px,1.43cqw);color:#e1ebff;text-shadow:0 2px 2px #000}
+.menuLinks span{background:#84adc5;width:2px;height:1.3cqw}
+.study,.study *{touch-action:pan-y}
+.study{
+ width:min(670px,92vw);max-height:93dvh;padding:clamp(14px,3vw,30px);
+ background:linear-gradient(#162e4c,#0a162c);color:#fff5dc;
+ border:3px solid #81a8c2;box-shadow:0 0 0 5px #070d20,inset 0 0 0 4px #0c1930,0 12px #020717;
+ font-size:clamp(14px,2vw,18px);text-align:center;overscroll-behavior:contain
+}
+.study::backdrop{background:#040a19cf}
+.study header{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-bottom:.82em;border-bottom:2px solid #355675}
+.study strong{color:#ffd075;font-size:1.18em;letter-spacing:.06em;text-shadow:2px 2px #5d311d}
+.study strong:before{content:"";display:inline-block;margin:0 .6em 0 .1em;width:.49em;height:.49em;transform:rotate(45deg);background:#ffd774;box-shadow:2px 2px #c46022}
+#subject{color:#92eddd;font-size:.91em}
+#prompt{font-size:clamp(23px,4vw,37px);margin:.92em auto;line-height:1.45;letter-spacing:.045em;text-shadow:0 3px #08122a}
+#answers{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(7px,1.5vw,16px)}
+#answers button,#preferences button,#familyDone{background:#203f60;border:2px solid #648ab1;box-shadow:inset 0 3px #ffffff12,0 4px #040e20}
+#answers button{min-height:clamp(78px,12vw,108px);padding:22px 3px 9px;font-size:clamp(20px,4.9vw,33px);line-height:1.4;overflow-wrap:anywhere}
+#answers small{position:absolute;top:4px;left:7px;font-size:14px;color:#99c2df}
+.study button:focus-visible{outline:2px solid #ffe598;outline-offset:3px}
+#answers button:enabled:hover{border-color:#ffd681;background:#305273}
+#answers button:disabled{cursor:default;filter:none}
+#answers .wrong{opacity:.62;border-color:#ff8974;text-decoration:line-through}
+#answers .right{background:#0e5b57;border-color:#82ffdc}
+#feedback{color:#c1d9f0;line-height:1.6;margin-top:1.4em}
+#feedback.hint{color:#ffce87}
+.counters{display:grid;grid-template-columns:repeat(10,1em);gap:.25em;margin:.7em auto 0;width:max-content}
+.counters i{height:1em;background:#ffce70;border-radius:50%;box-shadow:inset 0 -.19em #ba632a}
+.counters .added{background:#87ffe6;box-shadow:inset 0 -.19em #1caca0}
+.counters .removed{background:#52394c;box-shadow:inset 0 0 0 2px #e98881}
+.counters .removed:after{content:"";display:block;width:1.3em;height:2px;background:#ffa399;transform:translate(-.15em,.44em) rotate(-45deg)}
+#feedback.success,.studySummary{color:#84f3d1}
+#claim{width:min(90%,330px);height:52px;margin:1em auto 0;font-size:1.05em;--e:2px}
+#giveUp{margin:1em auto 0;color:#bbcadf;padding:.45em 1em;font-size:.92em}
+#familyDone{padding:.48em 1.32em;background:#ffbf58;color:#231726;border-color:#ffdf94}
+#preferences>div{display:flex;gap:.5em;align-items:center;margin-top:.84em}
+#preferences b{width:5em;text-align:left}
+#preferences button{flex:1;min-height:2.55em;font-size:.93em}
+#preferences button[aria-pressed=true]{background:#175358;border-color:#80f8de;color:#baffea}
+.study p{font-size:.9em;margin:.82em 0 0;color:#bfd5eb}
+#parents section{text-align:left;padding:1em;background:#081529;margin-top:1em;border-left:3px solid #ffbd63}
+#results{color:#91f5d8}
+#parents summary{cursor:pointer;color:#ffdc94;font-size:.9em;padding-top:.8em}
+#misses{font-size:.87em;padding-left:1.6em;line-height:1.9}
+#misses:empty:after{content:"还没有错题"}
+@media(max-aspect-ratio:1/1){
+ #learn{margin-top:3cqw}
+ .menuLinks{gap:4cqw;margin-top:2cqw}
+ .menuLinks button{font-size:3.7cqw;min-height:max(40px,10cqw)}
+ .menuLinks span{height:3.5cqw}
+}
+@media(max-width:500px){
+ #preferences>div{gap:4px}
+ #preferences b{width:4.3em}
+ #preferences button{min-height:42px}
+ #answers button{padding-top:26px}
+}
+@media(max-height:460px){
+ .study{padding:12px 18px}
+ #quiz header{padding-bottom:.42em}
+ #prompt{font-size:23px;margin:.45em auto}
+ #answers button{min-height:60px;font-size:24px;padding:10px 0}
+ #feedback{margin-top:.75em}
+ #claim{height:39px;margin-top:.5em}
+}

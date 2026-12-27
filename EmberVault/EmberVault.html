@@ -32,8 +32,6 @@ button svg{fill:currentColor;width:1.9cqw;height:1.9cqw;flex:none}
 .pixel:hover,.pixel:focus-visible{filter:brightness(1.17) drop-shadow(0 0 .6cqw #ffbe5655)}
 .gold{--edge:#ffdc81;--base:#ffac33;--light:#ffca55;--deep:#d76320;color:#351b1e;text-shadow:0 .11cqw #ffdb77}
 .gold svg{width:1.7cqw;height:1.7cqw}
-#manual{margin-top:1.35cqw}
-#manual svg{color:#adcee7}
 #start:before{box-shadow:inset 0 -.38cqw #ff9038}
 #start i{position:absolute;width:.82cqw;height:.82cqw;left:-2.8cqw;transform:rotate(45deg);background:#ffd169;box-shadow:0 0 .9cqw #ff7f19;animation:pulse 1.5s infinite alternate}
 #start i:last-child{left:auto;right:-2.8cqw}
@@ -76,7 +74,7 @@ main{width:100%;height:100%;aspect-ratio:auto}
 .en{font-size:3cqw;letter-spacing:1cqw;gap:3cqw;margin:2cqw 0 7cqw}
 .en i{width:13cqw;height:.4cqw}
 .pixel,.panel .pixel{font-size:4.6cqw;width:56cqw;height:13cqw;gap:3cqw;--e:.6cqw}
-#manual,.panel .pixel{margin-top:3cqw}
+.panel .pixel{margin-top:3cqw}
 button svg,.gold svg{width:5cqw;height:5cqw}
 #tools,#tools.play{top:3%;right:5%;gap:2cqw}
 .square,.play .square{width:10cqw;height:10cqw}
@@ -270,6 +268,75 @@ h1{font-size:6cqw}p,.guide,kbd{font-size:3.4cqw}.guide{gap:3cqw}
 }
 
 @media(max-aspect-ratio:1/1){.region:disabled small{font-size:2.65cqw}.region:disabled span{font-size:3cqw}}
+#learn{margin-top:1.2cqw;--edge:#85f2dc;--base:#12515b;--light:#247079;--deep:#092f42;color:#caffef}
+#menu .en{margin-bottom:3cqw}
+.menuLinks{margin-top:.75cqw;gap:1.25cqw}
+.menuLinks button{min-height:max(34px,3.5cqw);font-size:max(13px,1.43cqw);color:#e1ebff;text-shadow:0 2px 2px #000}
+.menuLinks span{background:#84adc5;width:2px;height:1.3cqw}
+.study,.study *{touch-action:pan-y}
+.study{
+ width:min(670px,92vw);max-height:93dvh;padding:clamp(14px,3vw,30px);
+ background:linear-gradient(#162e4c,#0a162c);color:#fff5dc;
+ border:3px solid #81a8c2;box-shadow:0 0 0 5px #070d20,inset 0 0 0 4px #0c1930,0 12px #020717;
+ font-size:clamp(14px,2vw,18px);text-align:center;overscroll-behavior:contain
+}
+.study::backdrop{background:#040a19cf}
+.study header{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-bottom:.82em;border-bottom:2px solid #355675}
+.study strong{color:#ffd075;font-size:1.18em;letter-spacing:.06em;text-shadow:2px 2px #5d311d}
+.study strong:before{content:"";display:inline-block;margin:0 .6em 0 .1em;width:.49em;height:.49em;transform:rotate(45deg);background:#ffd774;box-shadow:2px 2px #c46022}
+#subject{color:#92eddd;font-size:.91em}
+#prompt{font-size:clamp(23px,4vw,37px);margin:.92em auto;line-height:1.45;letter-spacing:.045em;text-shadow:0 3px #08122a}
+#answers{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(7px,1.5vw,16px)}
+#answers button,#preferences button,#familyDone{background:#203f60;border:2px solid #648ab1;box-shadow:inset 0 3px #ffffff12,0 4px #040e20}
+#answers button{min-height:clamp(78px,12vw,108px);padding:22px 3px 9px;font-size:clamp(20px,4.9vw,33px);line-height:1.4;overflow-wrap:anywhere}
+#answers small{position:absolute;top:4px;left:7px;font-size:14px;color:#99c2df}
+.study button:focus-visible{outline:2px solid #ffe598;outline-offset:3px}
+#answers button:enabled:hover{border-color:#ffd681;background:#305273}
+#answers button:disabled{cursor:default;filter:none}
+#answers .wrong{opacity:.62;border-color:#ff8974;text-decoration:line-through}
+#answers .right{background:#0e5b57;border-color:#82ffdc}
+#feedback{color:#c1d9f0;line-height:1.6;margin-top:1.4em}
+#feedback.hint{color:#ffce87}
+.counters{display:grid;grid-template-columns:repeat(10,1em);gap:.25em;margin:.7em auto 0;width:max-content}
+.counters i{height:1em;background:#ffce70;border-radius:50%;box-shadow:inset 0 -.19em #ba632a}
+.counters .added{background:#87ffe6;box-shadow:inset 0 -.19em #1caca0}
+.counters .removed{background:#52394c;box-shadow:inset 0 0 0 2px #e98881}
+.counters .removed:after{content:"";display:block;width:1.3em;height:2px;background:#ffa399;transform:translate(-.15em,.44em) rotate(-45deg)}
+#feedback.success,.studySummary{color:#84f3d1}
+#claim{width:min(90%,330px);height:52px;margin:1em auto 0;font-size:1.05em;--e:2px}
+#giveUp{margin:1em auto 0;color:#bbcadf;padding:.45em 1em;font-size:.92em}
+#familyDone{padding:.48em 1.32em;background:#ffbf58;color:#231726;border-color:#ffdf94}
+#preferences>div{display:flex;gap:.5em;align-items:center;margin-top:.84em}
+#preferences b{width:5em;text-align:left}
+#preferences button{flex:1;min-height:2.55em;font-size:.93em}
+#preferences button[aria-pressed=true]{background:#175358;border-color:#80f8de;color:#baffea}
+.study p{font-size:.9em;margin:.82em 0 0;color:#bfd5eb}
+#parents section{text-align:left;padding:1em;background:#081529;margin-top:1em;border-left:3px solid #ffbd63}
+#results{color:#91f5d8}
+#parents summary{cursor:pointer;color:#ffdc94;font-size:.9em;padding-top:.8em}
+#misses{font-size:.87em;padding-left:1.6em;line-height:1.9}
+#misses:empty:after{content:"还没有错题"}
+@media(max-aspect-ratio:1/1){
+ #learn{margin-top:3cqw}
+ .menuLinks{gap:4cqw;margin-top:2cqw}
+ .menuLinks button{font-size:3.7cqw;min-height:max(40px,10cqw)}
+ .menuLinks span{height:3.5cqw}
+}
+@media(max-width:500px){
+ #preferences>div{gap:4px}
+ #preferences b{width:4.3em}
+ #preferences button{min-height:42px}
+ #answers button{padding-top:26px}
+}
+@media(max-height:460px){
+ .study{padding:12px 18px}
+ #quiz header{padding-bottom:.42em}
+ #prompt{font-size:23px;margin:.45em auto}
+ #answers button{min-height:60px;font-size:24px;padding:10px 0}
+ #feedback{margin-top:.75em}
+ #claim{height:39px;margin-top:.5em}
+}
+
 </style>
 <main>
 <div id="cover"></div>
@@ -279,8 +346,11 @@ h1{font-size:6cqw}p,.guide,kbd{font-size:3.4cqw}.guide{gap:3cqw}
 <div id="menu" class="center">
 <canvas id="title" width="126" height="33" aria-label="余烬地牢"></canvas>
 <div class="en row"><i></i><span>EMBER VAULT</span><i></i></div>
-<button id="start" class="pixel gold"><i></i><svg viewBox="0 0 16 16"><path d="M2 1h3v2h3v2h3v2h3v2h-3v2H8v2H5v2H2z"/></svg>开始冒险<i></i></button>
-<button id="manual" class="pixel"><svg viewBox="0 0 16 16"><path d="M0 2h6v1h4V2h6v12h-6v1H6v-1H0zm2 2v8h4v1h1V5H6V4zm12 0h-4v1H9v8h1v-1h4z" fill-rule="evenodd"/></svg>操作指南</button>
+<button id="start" class="pixel gold"><i></i><svg viewBox="0 0 16 16"><path d="M2 1h3v2h3v2h3v2h3v2h-3v2H8v2H5v2H2z"/></svg>自由冒险<i></i></button>
+<button id="learn" class="pixel"><svg viewBox="0 0 16 16"><path d="M0 2h6v1h4V2h6v12h-6v1H6v-1H0zm2 2v8h4v1h1V5H6V4zm12 0h-4v1H9v8h1v-1h4z" fill-rule="evenodd"/></svg>学习冒险</button>
+<div class="row menuLinks">
+ <button id="manual">操作指南</button><span></span><button id="family" aria-haspopup="dialog">家长设置</button>
+</div>
 </div>
 <div id="record" class="row"><svg viewBox="0 0 16 16"><path fill-rule="evenodd" d="M3 1h10v1h3v5h-1v1h-3v1h-2v1H9v2h3v2h1v1H3v-1h1v-2h3v-2H6V9H4V8H1V7H0V2h3zM2 4v2h2V4zm10 0v2h2V4z"/></svg>最高得分 <span id="best">0</span></div>
 <button id="mapToggle" title="地牢地图 (M)" aria-label="查看地牢地图" hidden></button><div id="notice" role="status" hidden></div>
@@ -292,6 +362,25 @@ h1{font-size:6cqw}p,.guide,kbd{font-size:3.4cqw}.guide{gap:3cqw}
 <div id="mobileHint" hidden>沿绿色箭头进入迷雾　·　遇敌自动射击<br>松开摇杆后快速再推即可翻滚</div><div id="status" hidden></div><div class="pad"><div class="stick" id="walk"><i class="center">移动</i></div></div>
 <button id="advance" class="pixel gold" hidden>选择战利品　[E]</button>
 <div id="overlay" class="center" hidden></div>
+<dialog class="study" id="quiz" aria-labelledby="prompt" aria-describedby="feedback">
+ <header><strong id="quizTitle"></strong><span id="subject"></span></header>
+ <h2 id="prompt"></h2>
+ <div id="answers"></div>
+ <div id="feedback" role="status"></div>
+ <button id="claim" class="pixel gold" hidden></button>
+ <button id="giveUp" hidden>结束本局</button>
+</dialog>
+<dialog class="study" id="parents" aria-labelledby="familyTitle">
+ <header><strong id="familyTitle">家长设置</strong><button id="familyDone">完成</button></header>
+ <div id="preferences"></div>
+ <p id="paceInfo"></p>
+ <section>
+  <strong>学习报告</strong>
+  <p id="results"></p><p id="summary"></p>
+  <details><summary>最近错题（最多 10 道）</summary><ol id="misses"></ol></details>
+ </section>
+ <p id="storage"></p>
+</dialog>
 <dialog id="mixer" aria-labelledby="mixTitle">
  <h1 id="mixTitle">声音设置</h1>
  <div id="nowTitle"></div>
@@ -516,7 +605,7 @@ const waves=[[],['ssbsbm'],['sbbwm','kwbms'],['wwfsk','wsmbkw'],['ggawbd','bfkmg
 function discovered(){return rooms.filter(o=>o.seen)}
 function progress(){return rooms.filter(o=>o.id&&o.done).length}
 function ammo(id,q=0){return {id,q,n:guns[id].mag,cd:0,load:0}}
-function powerOf(s){return round(guns[s.id].dmg*(1+s.q*.24)*p.power)}
+function powerOf(s){return round(guns[s.id].dmg*(1+s.q*.24)*p.power*(p.boostUntil>session?1.2:1))}
 function shuffle(a){a=[...a];for(let j=a.length-1;j>0;j--){let k=ri(0,j);[a[k],a[j]]=[a[j],a[k]]}return a}
 function makeMap(){
  // Grow a rooted tree. Only a previously reached room may lead to a new tile.
@@ -550,11 +639,12 @@ function makeMap(){
  rewardsByStage=new Map(slots.map((v,i)=>[v,rewards[i]]));
  const candidates=shuffle([1,2,3,4,5,6,7,8,9,10,11].filter(i=>!rewardsByStage.has(i)));
  weaponStages=new Set(candidates.slice(0,ri(0,2)));
- deck=shuffle(titlesFor().slice(1,12))
+ deck=shuffle(titlesFor().slice(1,12));study.mapStart()
 }
 let rewardsByStage,deck,weaponStages;
 function begin(area=startChapter){
  if(!isOpen(area))return;
+ study.start();
  chapter=area;startChapter=area;carried=false;
  p={x:360,y:215,r:7,speed:111,hp:6,max:6,shield:2,cap:2,regen:0,inv:0,roll:0,wait:0,a:.16,weapon:ammo(0),power:1,velocity:1,critAmp:1.8,rate:1,crit:.06,dodge:1.6,talents:[],pierce:0,reload:1};
  kills=room=score=time=session=0;ally=null;stage=0;makeMap();enter(0);show('play')
@@ -647,10 +737,17 @@ function clearRoom(){
  if(stage===12){finishChapter();score+=p.hp*100;finish=1.4;burst(p.x,p.y,'#ffd259',50,140);return}
  if([3,6,9,11].includes(stage))p.hp=Math.min(p.max,p.hp+(stage===11?2:1));
  p.shield=p.cap;p.regen=0;
- let grade=p.weapon.q+1;let up=grade<=4&&[2,5,8,11].includes(stage);
- if(up)p.weapon.q=grade;
- for(let o of here.items)burst(o.x,o.y,'#ffcf64',16);
- float(clamp(p.x,54,666),p.y-20,up?'武器提升至'+grades[p.weapon.q]:'地牢已清空 · 通道开启','#ffe187')
+ const forge=[2,5,8,11].includes(stage)&&(p.weapon.q<4||study.enabled);
+ function finishRewards(){
+  let message='地牢已清空 · 通道开启';
+  if(forge){
+   if(p.weapon.q<4){p.weapon.q++;message='武器提升至'+grades[p.weapon.q]}
+   else{p.power*=1.1;message='武器伤害 +10%'}
+  }
+  for(let o of here.items)burst(o.x,o.y,'#ffcf64',16);
+  float(clamp(p.x,54,666),p.y-20,message,'#ffe187')
+ }
+ if(forge)study.upgrade(finishRewards);else finishRewards()
 }
 
 const team=[
@@ -681,11 +778,13 @@ const talents=[
  ['致命一击','暴击伤害提升至 2.5 倍，暴击率增加 10 个百分点','#ffc278',()=>{p.critAmp=2.5;p.crit+=.1}]
 ];
 function itemTitle(o){
+ if(o.camp&&!o.unlocked)return '答题开宝箱';
  return o.kind==='drop'?'拾取 '+grades[o.weapon.q]+guns[o.weapon.id].name:o.kind==='weapon'?'开启武器箱':o.kind==='hire'?(ally?'升级佣兵':'招募佣兵'):o.kind==='talent'?'天赋祭坛':'开启宝箱'
 }
 function interact(){
  if(!near||mode!=='play'||finish)return;
  const o=menuItem=near;let kind=o.kind;
+ if((kind==='chest'||kind==='weapon')&&study.chest(o))return;
  let title=itemTitle(o),sub='';
  if(kind==='weapon'){
  const weapon=ammo(ri(0,guns.length-1),rollGrade());
@@ -1313,7 +1412,7 @@ function loadout(area=1){
  startChapter=isOpen(area)?area:1;
  choices=areas.slice(1);
  const tip=progressSaved?'击败第 12 室首领后解锁下一张地图':'浏览器禁止保存，本次解锁仅在当前页面有效';
- show('loadout','<h1>选择起点</h1><p>已通关 '+completedMaps+' / 5　·　'+(completedMaps===5&&progressSaved?'全部地图已解锁':tip)+'</p><div class="routes">'+choices.map(regionCard).join('')+'</div><div class="row controls">'+btn('cancel','返回大厅',false)+btn('book','武器图鉴')+'</div>');
+ show('loadout','<h1>'+study.label+'</h1><p>已通关 '+completedMaps+' / 5　·　'+(completedMaps===5&&progressSaved?'全部地图已解锁':tip)+'</p><div class="routes">'+choices.map(regionCard).join('')+'</div><div class="row controls">'+btn('cancel','返回大厅',false)+btn('book','武器图鉴')+'</div>');
  document.querySelectorAll('.region').forEach((el,i)=>{
  const n=i+1,c=regionColors[n];if(isOpen(n))el.onclick=()=>begin(n);
  g=el.querySelector('canvas').getContext('2d');box(0,0,108,90,['#341728','#0e2d50','#493325','#093337','#22173d'][i]);
@@ -1568,8 +1667,9 @@ function fan(m,a,n,gap,v,special=''){
  if(special==='time'){b.stall=.45;b.c='#ce93ff'}
  }
 }
+const bossThresholds=[.67,.32];
 function hell(m,dt){
- const tier=m.hp<=m.max*.32?2:m.hp<=m.max*.67?1:0;
+ const tier=m.hp<=m.max*bossThresholds[1]?2:m.hp<=m.max*bossThresholds[0]?1:0;
  if(tier>m.rank){
  m.rank=tier;shake=3;burst(m.x,m.y,regionColors[chapter],22);
  float(p.x,p.y-23,tier===1?'首领狂暴':'终极阶段','#ff876e');
@@ -1578,7 +1678,7 @@ function hell(m,dt){
  const x=j?640:80,y=p.y<215?333:95;
  if(mobs.length<6)spawn(add[j],x,y)
  }
- m.pulse=1.6
+ m.pulse=1.6;study.shield(m)
  }
  if((m.pulse-=dt)>0)return;
  m.pulse=5.4-.65*tier;
@@ -1738,7 +1838,10 @@ function hurt(){
  if(p.hp<=0){finish=.7;burst(p.x,p.y,'#ffbf46',35,125)}
 }
 function damage(m,b){
- if(m.hp<=0)return;m.hp-=b.dmg;m.hit=.045;if(b.chill&&!m.boss)m.chill=.85;
+ if(m.hp<=0)return;m.hp-=b.dmg;m.hit=.045;
+ // A burst cannot skip a shield phase before the next simulation step.
+ if(study.enabled&&m.boss&&m.rank<2)m.hp=Math.max(m.hp,Math.floor(m.max*bossThresholds[m.rank]));
+ if(b.chill&&!m.boss)m.chill=.85;
  burst(m.x,m.y,b.c,4);float(m.x+ri(-5,5),m.y-13,(b.crit?'✦':'')+b.dmg,b.crit?'#ffd251':'#fff4cf');
  if(m.hp<=0){kills++;if(!m.boss&&Math.random()<.008)here.hearts.push({x:m.x,y:m.y});
  if(p.drain!=null&&++p.drain%8===0&&p.hp<p.max){p.hp++;float(p.x,p.y-18,'生命 +1','#94ffd0')}
@@ -1776,7 +1879,11 @@ function danger(dt){
  hazards=hazards.filter(h=>h.life>0)
 }
 function enemy(m,dt){
- if(m.boss)hell(m,dt);
+ if(m.boss){
+  if(m.stun>0){m.stun-=dt;m.hit-=dt;return}
+  hell(m,dt);
+  if(study.blocked)return
+ }
  if(chapter>=3)return realmEnemy(m,dt);
  if(chapter===2)return polarEnemy(m,dt);
  let boss=m.type==='king',mage=m.type==='skull',knight=m.type==='knight',d=dist(m,p),a=angle(m,p),rage=m.hp<m.max/2;
@@ -1867,10 +1974,11 @@ function bullet(b,dt){
  }
 }
 function step(dt){
+ if(study.expired())return;
  age+=dt;session+=dt;shake=Math.max(0,shake-dt*12);red-=dt;
  fx=fx.filter(o=>{o.x+=o.dx*dt;o.y+=o.dy*dt;o.dy+=dt*70;return (o.life-=dt)>0});
  texts=texts.filter(o=>{o.y-=dt*21;return(o.life-=dt)>0});
- if(finish){finish-=dt;if(finish<=0)endGame(p.hp>0);return}
+ if(finish){finish-=dt;if(finish<=0&&(p.hp>0||!study.revive()))endGame(p.hp>0);return}
  let [x,y]=vector();
  if(x||y)started=true;
  danger(dt);floorEffects(dt);
@@ -1890,6 +1998,7 @@ function step(dt){
  for(let m of mobs){
  const x=m.x,y=m.y;
  if(m.chill>0){m.chill-=dt;enemy(m,dt*.65)}else enemy(m,dt);
+ if(study.blocked||finish)return;
  if(dt>0){
  const k=m.vx===undefined||m.rush>0?1:1-Math.exp(-dt*36);
  m.vx=(m.vx||0)*(1-k)+k*(m.x-x)/dt;
@@ -2107,6 +2216,373 @@ function playShot(family,level=1){
  source.start()
 }
 
+// Each entry is [prompt, answer, two distractors, clue]. Never render these as markup.
+const literacy = [
+ [
+  ['“山”的声母是哪个？','sh','s','ch','山读 shān，开头要翘舌。'],
+  ['“花”的声母是哪个？','h','f','u','花读 huā，找最前面的字母。'],
+  ['“日”的声母是哪个？','r','l','z','日读 rì，读一读“日出”。'],
+  ['“月”的音节是哪个？','yuè','yún','yè','月亮的“月”是第四声，和“越”同音。'],
+  ['“鸟”的音节是哪个？','niǎo','liǎo','niáo','小鸟的“鸟”是第三声，声母是 n。'],
+  ['“水”的音节是哪个？','shuǐ','suǐ','shuí','读“喝水”，翘舌，第三声。'],
+  ['哪个是第三声？','mǎ','má','mà','第三声先降再升，像一个小山谷。'],
+  ['哪个是第二声？','yú','yǔ','yù','读“小鱼”，声音往上扬。'],
+  ['哪个是第一声？','tī','tí','tì','第一声又高又平，像一条横线。'],
+  ['哪个是第四声？','bà','bǎ','bā','读“爸爸”的第一个字，声音往下降。'],
+  ['哪个是单韵母？','ü','ai','an','单韵母只有一个字母。'],
+  ['哪个是复韵母？','ei','e','en','两个元音连起来，读一读“诶”。'],
+  ['哪个字读 mù？','木','禾','本','一棵树是独木，两棵树组成林。'],
+  ['哪个字读 tiān？','天','大','太','“大”字上面多一横。'],
+  ['哪个字读 kǒu？','口','日','田','像张开的嘴，里面没有笔画。'],
+  ['哪个字读 shān？','山','出','川','远看有三座山峰，中间高。'],
+  ['哪个字读 rén？','人','入','八','一撇一捺，像两条腿在走路。'],
+  ['“上”的反义词是？','下','左','高','楼梯可以往上走，也可以往哪儿走？'],
+  ['“多”的反义词是？','少','小','大','一边多，一边只有一点点。'],
+  ['“远”的反义词是？','近','长','高','就在身边，离得很……'],
+  ['“大”的反义词是？','小','多','长','大象很大，蚂蚁很……'],
+  ['“开”的反义词是？','关','门','走','进门要开门，离开时要把门怎样？'],
+  ['两个“木”并排是什么字？','林','森','树','找一找，左右各有一个木。'],
+  ['“日”和“月”合起来是？','明','星','早','太阳和月亮都能带来光明。'],
+  ['一（  ）小鸟','只','朵','条','数一数，一只、两只。'],
+  ['一（  ）白云','朵','条','本','白云像花一样，一朵又一朵。'],
+  ['一（  ）小鱼','条','片','张','鱼的身体长长的，和河用同一个量词。'],
+  ['一（  ）书','本','棵','头','书和练习本用同一个量词。'],
+  ['（  ）去花还在。','春','雨','风','《画》里，春天过去了，花还在。'],
+  ['白毛浮绿水，红掌拨清（  ）。','波','山','花','《咏鹅》中，鹅掌划出了水波。']
+ ],
+ [
+  ['“江”的偏旁是哪个？','氵','冫','讠','江、河、海都和水有关。'],
+  ['“树”的偏旁是哪个？','木','又','寸','看左边，和森林有关。'],
+  ['“跑”的偏旁是哪个？','足字旁','提手旁','口字旁','想一想，用身体的什么部位跑步？'],
+  ['“请”的偏旁是哪个？','讠','氵','忄','说“请”时要用语言。'],
+  ['“猫”和“狗”都有哪个偏旁？','犭','扌','氵','看看两个字的左边，它们都是动物。'],
+  ['“花”和“草”都有哪个偏旁？','艹','木','禾','看两个字的上面，像两根小草。'],
+  ['“妈”和“姐”都有哪个偏旁？','女','马','且','看左边，妈妈和姐姐都是女性。'],
+  ['今天的天（  ）很好。','气','汽','起','晴、雨、雪都属于天气。'],
+  ['小河里的水很（  ）。','清','晴','情','水很干净，找带三点水的字。'],
+  ['太阳出来了，天（  ）了。','晴','睛','清','阳光和太阳有关，找日字旁。'],
+  ['小朋友爱护眼（  ）。','睛','晴','情','眼睛用来看，找目字旁。'],
+  ['我们在草地（  ）玩。','上','尚','商','说说你站在草地的什么位置。'],
+  ['我有一（  ）红领巾。','条','棵','本','红领巾和围巾用同一个量词。'],
+  ['门前有一（  ）大树。','棵','颗','课','树是植物，要选木字旁。'],
+  ['夜空有一（  ）星星。','颗','棵','课','星星像小圆珠，用“颗”来数。'],
+  ['小弟弟（  ）家看书。','在','再','才','表示地点，和“在学校”一样。'],
+  ['我想（  ）听一遍。','再','在','才','已经听过，还想多听一次。'],
+  ['“冷”的反义词是？','热','凉','冰','冬天冷，夏天怎么样？'],
+  ['“快”的反义词是？','慢','跑','早','小兔跑得快，蜗牛爬得……'],
+  ['“黑”的反义词是？','白','红','黄','大熊猫身上有两种主要颜色。'],
+  ['“进”的反义词是？','退','近','走','向前一步叫进，向后一步叫什么？'],
+  ['“高兴”的近义词是？','开心','生气','难过','想一想，笑着的你是什么心情？'],
+  ['“美丽”的近义词是？','漂亮','快乐','安静','夸一朵花好看，还可以怎么说？'],
+  ['“春”的音节是哪个？','chūn','cūn','chún','读“春天”，翘舌，第一声。'],
+  ['“快乐”的“乐”怎么读？','lè','yuè','lě','表示开心时，声母是 l。'],
+  ['“音乐”的“乐”怎么读？','yuè','lè','yù','表示乐曲时，和“月”同音。'],
+  ['“长大”的“长”怎么读？','zhǎng','cháng','zǎng','这里表示成长，翘舌，第三声。'],
+  ['床前明月（  ）。','光','亮','白','《静夜思》里，月光照在床前。'],
+  ['春眠不觉晓，处处闻啼（  ）。','鸟','花','鸡','《春晓》里，到处听到小鸟的叫声。'],
+  ['小荷才露尖尖（  ）。','角','头','花','《小池》里，刚冒出来的荷叶像一只小角。']
+ ]
+];
+
+function arithmetic(term){
+ const lower=term===1, kind=ri(0,lower?5:3);
+ if(kind===0){
+  const a=ri(1,lower?99:19), next=ri(0,1);
+  return [a+(next?' 后面紧挨着的数是？':' 前面紧挨着的数是？'),a+(next?1:-1),a,a+(next?-1:1),
+   next?'在数线上向右走一格，加 1。':'在数线上向左走一格，减 1。']
+ }
+ if(kind===1){
+  const a=ri(1,lower?99:19),b=clamp(a+ri(-4,4),0,lower?100:20);
+  const sign=a===b?'＝':a>b?'＞':'＜';
+  return [a+'  ○  '+b+'，填哪个符号？',sign,...['＞','＜','＝'].filter(s=>s!==sign),
+   '开口朝大数，尖尖朝小数。一样大就用等号。']
+ }
+ if(lower&&kind===4){
+  const tens=ri(1,9),ones=ri(1,9),n=tens*10+ones;
+  return [tens+' 个十和 '+ones+' 个一合起来是？',n,n-1,n+1,
+   tens+' 个十是 '+tens*10+'，再加 '+ones+'。']
+ }
+ if(lower&&kind===5){
+  const step=pick([2,5,10]),a=ri(0,Math.floor(100/step)-3)*step;
+  return [[a,a+step,a+step*2,'？'].join('，'),a+step*3,a+step*3-1,a+step*3+1,
+   '每次多 '+step+'，接着往后数。']
+ }
+ const minus=kind===2;
+ let a,b,clue;
+ if(lower&&minus){
+  a=ri(11,18);b=ri(a-9,9);
+  clue='把 '+a+' 拆成 10 和 '+(a-10)+'，先算 10 − '+b+'，再加 '+(a-10)+'。'
+ }else if(lower){
+  a=ri(5,9);b=ri(11-a,9);
+  clue='从 '+b+' 里拿出 '+(10-a)+'，和 '+a+' 凑成 10，再加剩下的 '+(a+b-10)+'。'
+ }else{
+  a=ri(1,minus?10:9);b=ri(1,minus?a:10-a);
+  clue='从 '+a+' 开始，往'+(minus?'前':'后')+'数 '+b+' 步。'
+ }
+ const result=minus?a-b:a+b;
+ const wrong=shuffle([-2,-1,1,2].map(d=>result+d).filter(x=>x>=0&&x<=(lower?20:10)));
+ return [a+(minus?' − ':' + ')+b+' = ？',result,wrong[0],wrong[1],clue,{a,b,minus}]
+}
+
+// Alternate subjects in mixed play. Shuffle each reading deck without replacement.
+function questionDeck(subject,term){
+ let math=!!ri(0,1),reading=[],lastMath=[];
+ return ()=>{
+  math=subject==='数学'||(subject==='混合'&&!math);
+  let row;
+  if(math){
+   for(let i=0;i<16;i++){
+    row=arithmetic(term);
+    if(!lastMath.includes(row[0]))break
+   }
+   lastMath=[row[0],...lastMath.slice(0,11)]
+  }else{
+   if(!reading.length)reading=shuffle(literacy[term]);
+   row=reading.pop()
+  }
+  const [prompt,answer,b,c,hint]=row.slice(0,5).map(String);
+  return {subject:math?'数学':'语文',prompt,answer,hint,counters:row[5],options:shuffle([answer,b,c])}
+ }
+}
+
+const study=(()=>{
+ const quiz=$('#quiz'),parents=$('#parents');
+ const fields={
+  subject:['科目','混合','数学','语文'],
+  term:['一年级','上册','下册'],
+  pace:['每图题量','标准','轻松'],
+  goal:['每日目标',5,10,15,20],
+  minutes:['每局限时',0,10,20,30]
+ };
+ const prefs={},key='emberStudyV1';
+ let enabled=false,saved=true,run,deck,revived,chests;
+ function date(){
+  const now=new Date();
+  return [now.getFullYear(),now.getMonth()+1,now.getDate()].join('-')
+ }
+ const empty=()=>({数学:0,语文:0,right:0,total:0});
+ let data={day:date(),today:empty(),all:empty(),missed:[],coins:0};
+ try{
+  const raw=JSON.parse(localStorage.getItem(key));
+  const valid=stats=>Object.keys(empty()).every(k=>Number.isSafeInteger(stats?.[k])&&stats[k]>=0);
+  if(valid(raw?.today)&&valid(raw?.all)&&Array.isArray(raw.missed)&&Number.isSafeInteger(raw.coins)){
+   data=raw;
+   data.missed=data.missed.filter(item=>typeof item?.prompt==='string').slice(0,10)
+  }
+ }catch{saved=false}
+ for(const [id,[,first,...others]] of Object.entries(fields)){
+  const value=data.prefs?.[id];
+  prefs[id]=others.includes(value)?value:first
+ }
+ function rollDay(){
+  const day=date();
+  if(data.day!==day){data.day=day;data.today=empty()}
+ }
+ function persist(){
+  try{localStorage.setItem(key,JSON.stringify({...data,prefs}));saved=true}
+  catch{saved=false}
+ }
+ function report(){
+  rollDay();
+  const {today,all}=data;
+  const accuracy=r=>r.total?Math.round(100*r.right/r.total)+'%':'—';
+  $('#results').textContent='今日 '+today.total+' / '+prefs.goal+' 题　首次答对 '+today.right+' 题　正确率 '+accuracy(today);
+  $('#summary').textContent='累计 '+all.total+' 题　数学 '+all.数学+' 题 · 语文 '+all.语文+' 题　正确率 '+accuracy(all);
+  $('#misses').replaceChildren();
+  for(const item of data.missed){
+   const li=document.createElement('li');
+   li.textContent=item.subject+'　'+item.prompt+'　你选了 '+item.choice+'　正确答案 '+item.answer;
+   $('#misses').append(li)
+  }
+
+  $('#storage').textContent=saved?'学习记录仅保存在当前浏览器。':'浏览器未能保存，新的记录只在本页有效。'
+ }
+ function settings(){
+  const form=$('#preferences');
+  form.replaceChildren();
+  for(const [id,[title,...options]] of Object.entries(fields)){
+   const group=document.createElement('div');
+   group.setAttribute('role','group');group.setAttribute('aria-label',title);
+   group.innerHTML='<b>'+title+'</b>';
+   for(const value of options){
+    const button=document.createElement('button');
+    button.textContent=id==='goal'?value+' 题':id==='minutes'?(value?value+' 分钟':'不限'):value;
+    button.setAttribute('aria-pressed',String(prefs[id]===value));
+    button.onclick=()=>{
+     prefs[id]=value;persist();report();
+     for(const b of group.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===button));
+     $('#paceInfo').textContent=paceInfo()
+    };
+    group.append(button)
+   }
+   form.append(group)
+  }
+  $('#paceInfo').textContent=paceInfo();
+  report();parents.showModal();parents.scrollTop=0
+ }
+ const light=()=>prefs.pace==='轻松';
+ const paceInfo=()=>light()?'每图最多 5 题，保留营地宝箱、两次强化、最终护盾和复活。':'每图最多 10 题，答题开启宝箱、强化武器、破盾或复活。';
+ $('#family').onclick=settings;
+ $('#familyDone').onclick=()=>parents.close();
+ $('#learn').onclick=()=>{enabled=true;loadout(1)};
+ function start(){
+  if(!enabled)return;
+  run={total:0,right:0,streak:0,coins:0};
+  deck=questionDeck(prefs.subject,Number(prefs.term==='下册'));
+  rollDay()
+ }
+ function mapStart(){
+  if(!enabled)return;
+  revived=false;chests=0;
+  rooms[0].items.push({kind:'chest',camp:true,x:390,y:215})
+ }
+ function record(q,choice){
+  rollDay();
+  const correct=choice===q.answer;
+  for(const stats of [data.today,data.all]){
+   stats.total++;stats[q.subject]++;
+   if(correct)stats.right++
+  }
+  run.total++;run.streak=correct?run.streak+1:0;
+  if(correct)run.right++;
+  else{
+   data.missed.unshift({subject:q.subject,prompt:q.prompt,answer:q.answer,choice});
+   data.missed.length=Math.min(10,data.missed.length)
+  }
+  persist()
+ }
+ function reward(){
+  run.coins+=5;data.coins+=5;persist();
+  let text='金币 +5';
+  if(run.streak&&run.streak%3===0&&p.hp>0&&p.hp<p.max){p.hp++;text+=' · 生命 +1'}
+  if(run.streak&&run.streak%5===0){
+   p.boostUntil=session+20;text+=' · 20 秒攻击强化'
+  }
+  if(run.streak>0&&run.streak%10===0){
+   here.items.push({kind:'chest',unlocked:true,x:320,y:215});text+=' · 额外宝箱'
+  }
+  return text
+ }
+ // Ten per row. Added counters are green, removed counters are crossed out.
+ function showCounters({a,b,minus}){
+  const dots=document.createElement('div');
+  dots.className='counters';
+  dots.setAttribute('aria-hidden','true');
+  for(let i=0;i<(minus?a:a+b);i++){
+   const dot=document.createElement('i');
+   if(minus&&i>=a-b)dot.className='removed';
+   else if(i>=a)dot.className='added';
+   dots.append(dot)
+  }
+  $('#feedback').append(dots)
+ }
+ function ask(title,action,done,allowEnd=false){
+  const q=deck();
+  let attempts=0,solved=false;
+  resetInput();
+  $('#quizTitle').textContent=title;
+  $('#subject').textContent=q.subject+' · 一年级'+prefs.term;
+  $('#prompt').textContent=q.prompt;
+  const note=$('#feedback'),next=$('#claim'),answers=$('#answers');
+  note.textContent='答对即可'+action+'，慢慢想，不限时。';
+  note.className='';
+  answers.replaceChildren();
+  next.hidden=true;
+  $('#giveUp').hidden=!allowEnd;
+  $('#giveUp').onclick=()=>{quiz.close();resetInput();endGame(false)};
+  function resolve(choice,button){
+   if(solved||button.disabled)return;
+   attempts++;
+   if(attempts===1)record(q,choice);
+   if(choice!==q.answer){
+    button.disabled=true;button.classList.add('wrong');
+    note.className='hint';
+    note.textContent=attempts===1?'再试试！'+q.hint:'选「'+q.answer+'」就对啦！'+q.hint;
+    if(q.counters)showCounters(q.counters);
+    return
+   }
+   solved=true;
+   for(const b of answers.children)b.disabled=true;
+   button.classList.add('right');
+   note.className='success';
+   note.textContent=(attempts===1?'答对啦！':'学会啦！')+reward();
+   if(data.today.total===prefs.goal)note.textContent+=' · 达成今日目标';
+   if(!saved)note.textContent+=' · 本次记录未保存';
+   sfx('win');
+   $('#giveUp').hidden=true;
+   next.hidden=false;next.textContent=action;
+   next.onclick=()=>{
+    if(!quiz.open)return;
+    quiz.close();resetInput();done()
+   };
+   next.focus({preventScroll:true})
+  }
+  q.options.forEach((choice,i)=>{
+   const button=document.createElement('button');
+   const badge=document.createElement('small');
+   badge.textContent=i+1;
+   button.append(badge,choice);
+   button.onclick=()=>resolve(choice,button);
+   answers.append(button)
+  });
+  quiz.showModal();quiz.scrollTop=0
+ }
+ quiz.oncancel=e=>e.preventDefault();
+ function modalKey(e){
+  if(!quiz.open&&!parents.open)return false;
+  if(quiz.open&&!e.repeat&&/^Digit[1-3]$/.test(e.code)){
+   e.preventDefault();$('#answers').children[Number(e.code.at(-1))-1].click()
+  }
+  return true
+ }
+ function chest(o){
+  if(!enabled||o.unlocked||(!o.camp&&(light()||chests>=2)))return false;
+  if(!o.camp)chests++;
+  ask(o.camp?'营地宝箱':'宝箱封印',o.kind==='weapon'?'打开武器箱':'挑选奖励',()=>{
+   o.unlocked=true;interact()
+  });
+  return true
+ }
+ function upgrade(apply){
+  if(!enabled||(light()&&stage!==2&&stage!==8)){apply();return}
+  ask('武器锻造','强化武器',apply)
+ }
+ function shield(m){
+  if(!enabled||(light()&&m.rank===1))return;
+  ask('首领护盾 · '+roman[m.rank],'破盾并眩晕首领 5 秒',()=>{
+   m.stun=5;m.tell=m.rush=0;m.cd=1;p.inv=Math.max(p.inv,1);
+   float(p.x,p.y-18,'破盾成功！','#77ffe4')
+  })
+ }
+ function revive(){
+  if(!enabled||revived)return false;
+  revived=true;
+  ask('余烬重燃','原地复活',()=>{
+   p.hp=3;p.shield=p.cap;p.inv=3;finish=0;
+   shots=shots.filter(b=>!b.bad);burst(p.x,p.y,'#ffe076',18)
+  },true);
+  return true
+ }
+ function expired(){
+  if(!enabled||!prefs.minutes||session<prefs.minutes*60)return false;
+  save();show('end','<h1>休息一下吧</h1><p>本局已玩 '+prefs.minutes+' 分钟。看看远处，让眼睛放松一下。</p>'+summary()+btn('home','返回大厅'));
+  $('#home').onclick=()=>show('menu');
+  return true
+ }
+ function summary(){
+  if(!enabled)return '';
+  rollDay();
+  return '<p class="studySummary">本局 '+run.total+' 题 · 首次答对 '+run.right+' 题 · 金币 +'+run.coins+
+   '<br>今日 '+data.today.total+' / '+prefs.goal+' 题 · 累计金币 '+data.coins+(saved?'':' · 本次记录未保存')+'</p>'
+ }
+ return {
+  get enabled(){return enabled},
+  get blocked(){return enabled&&quiz.open},
+  get label(){return enabled?'学习冒险 · '+prefs.subject+' · '+prefs.term:'选择起点'},
+  reset(){enabled=false},start,mapStart,modalKey,chest,upgrade,shield,revive,expired,summary
+ }
+})();
+
 function label(str,x,y,size=8,col='#fff3ce',align='center'){
  hud.save();hud.textAlign=align;hud.textBaseline='middle';hud.font='bold '+size*2+'px "Microsoft YaHei",sans-serif';hud.fillStyle='#060b18';hud.fillText(str,x*2,y*2+2);hud.fillStyle=col;hud.fillText(str,x*2,y*2);hud.restore()
 }
@@ -2208,7 +2684,7 @@ function draw(){
  if($('#status').textContent!==txt)$('#status').textContent=txt
  }
  let boss=mobs.find(m=>m.boss);
- if(boss){box(154,32,172,12,'#090f23');box(156,34,168*boss.hp/boss.max,8,'#bd3045');label('地狱  ·  '+lords[chapter]+'  '+roman[boss.rank+1],240,38,7)}
+ if(boss){box(154,32,172,12,'#090f23');box(156,34,168*boss.hp/boss.max,8,'#bd3045');label((boss.stun>0?'眩晕 '+Math.ceil(boss.stun)+' 秒 · ':'地狱  ·  ')+lords[chapter]+'  '+roman[boss.rank+1],240,38,7)}
  if(!room&&!near&&!inHall()&&innerWidth>innerHeight){
  box(116,231,248,17,'#070e20e5');label(touch?'沿绿色箭头进入迷雾　·　自动锁定射击':'WASD 移动　 空格翻滚　 E 互动　 沿绿色箭头进入迷雾',240,239,8,'#ffe6b2')
  }
@@ -2230,6 +2706,7 @@ function resetInput(){
  for(let i of document.querySelectorAll('.stick i'))i.style.transform=''
 }
 function show(state,content=''){
+ if(state==='menu')study.reset();
  mode=state;mixMusic();resetInput();let home=state==='menu'||state==='guide'||state==='loadout';
  for(let sel of ['#cover','#menu','#record','#sparks'])$(sel).hidden=!home;
  $('#best').textContent=best;$('#world').hidden=home;$('#mapToggle').hidden=state!=='play';$('#status').hidden=home;$('#aim').hidden=home;
@@ -2241,7 +2718,7 @@ function show(state,content=''){
 }
 function btn(id,txt,gold=true){return '<button class="pixel '+(gold?'gold':'')+'" id="'+id+'">'+txt+'</button>'}
 function guide(){
- show('guide','<h1>操作指南</h1><p>开局仅有白色小手枪。击败第 12 室首领解锁下一张地图。<br>绿色箭头进入迷雾，蓝色箭头返回已探索的房间。</p><div class="guide">'+
+ show('guide','<h1>操作指南</h1><p class="studySummary">学习冒险中，靠近营地宝箱即可答题。点选答案或按数字键 1～3。<br>答题时战斗暂停。家长设置可调整题量、科目与时长。</p><p>开局仅有白色小手枪。击败第 12 室首领解锁下一张地图。<br>绿色箭头进入迷雾，蓝色箭头返回已探索的房间。</p><div class="guide">'+
  (touch?'<kbd>方向摇杆</kbd>只控制移动，遇敌自动开火<kbd>翻滚</kbd>松开摇杆后快速再推<kbd>靠近互动</kbd>使用宝箱、祭坛或招募点<kbd>小地图</kbd>点按查看已探索区域':'<kbd>WASD / 方向键</kbd>移动，遇敌自动开火<kbd>空格 / K</kbd>翻滚闪避<kbd>J / R</kbd>空房试射 / 装填<kbd>E</kbd>与附近设施互动<kbd>M / P / F</kbd>地图 / 暂停 / 全屏')+
  '</div><p>每图 0～2 个武器箱。清空第 2、5、8、11 室提升手中武器品质。<br>旧武器留在地上。天赋三选一。避开闪红的陷阱。<br>击杀有 0.8% 概率掉落红心，靠近回复 1 点生命。</p>'+btn('back','返回大厅'));
  $('#back').onclick=()=>show('menu')
@@ -2249,17 +2726,17 @@ function guide(){
 function pause(){
  if(mode==='pause'||mode==='atlas'){show('play');return}
  if(mode==='loot'){show('play');return}
- if(mode!=='play'||finish)return;
- show('pause','<h1>冒险暂停</h1><p>'+areas[chapter]+'　·　'+here.title+'　·　已清空 '+rooms.slice(1).filter(r=>r.done).length+' / 12　·　得分 '+score+'</p><p>'+'<span style="color:'+inks[p.weapon.q]+'">'+grades[p.weapon.q]+weaponName(p.weapon)+'　伤害 '+powerOf(p.weapon)+'</span>'+'</p><p>佣兵　'+(ally?team[ally.id].name+' Lv.'+ally.level+'　生命 '+ally.hp+' / '+ally.max:'未招募')+'<br>天赋　'+(p.talents.map(i=>talents[i][0]).join(' · ')||'未选择')+'</p>'+btn('resume','继续冒险')+btn('home','结束本局',false));
+ if(mode!=='play'||finish||study.blocked)return;
+ show('pause','<h1>冒险暂停</h1><p>'+areas[chapter]+'　·　'+here.title+'　·　已清空 '+rooms.slice(1).filter(r=>r.done).length+' / 12　·　得分 '+score+'</p><p>'+'<span style="color:'+inks[p.weapon.q]+'">'+grades[p.weapon.q]+weaponName(p.weapon)+'　伤害 '+powerOf(p.weapon)+'</span>'+'</p><p>佣兵　'+(ally?team[ally.id].name+' Lv.'+ally.level+'　生命 '+ally.hp+' / '+ally.max:'未招募')+'<br>天赋　'+(p.talents.map(i=>talents[i][0]).join(' · ')||'未选择')+'</p>'+study.summary()+btn('resume','继续冒险')+btn('home','结束本局',false));
  $('#resume').onclick=pause;$('#home').onclick=()=>{save();show('menu')}
 }
 function save(){best=Math.max(best,score);try{localStorage.emberBest=best}catch{}}
 function endGame(win){
  if(win&&chapter<5){
- save();show('crossing','<h1>' +areas[chapter]+'已清空</h1><p>已解锁　'+areas[chapter+1]+(progressSaved?'':'<br>浏览器禁止保存，关闭页面后将丢失解锁进度')+'<br>保留当前武器、天赋与存活的佣兵，恢复生命和护盾。</p>'+btn('cross','前往'+areas[chapter+1])+btn('home','返回大厅',false));
+ save();show('crossing','<h1>' +areas[chapter]+'已清空</h1><p>已解锁　'+areas[chapter+1]+(progressSaved?'':'<br>浏览器禁止保存，关闭页面后将丢失解锁进度')+'<br>保留当前武器、天赋与存活的佣兵，恢复生命和护盾。</p>'+study.summary()+btn('cross','前往'+areas[chapter+1])+btn('home','返回大厅',false));
  $('#cross').onclick=crossRealm;$('#home').onclick=()=>show('menu');return
  }
- save();show('end','<h1>'+(win?'虚空钟塔已征服':'火光熄灭')+'</h1><p>第 '+stage+' / 12 室　·　击败 '+kills+' 只怪物<br>得分 '+score+'　·　最高 '+best+'<br>战斗用时 '+Math.floor(time/60)+' 分 '+Math.floor(time%60)+' 秒</p>'+btn('retry','再来一局')+btn('home','返回大厅',false));
+ save();show('end','<h1>'+(win?'虚空钟塔已征服':'火光熄灭')+'</h1><p>第 '+stage+' / 12 室　·　击败 '+kills+' 只怪物<br>得分 '+score+'　·　最高 '+best+'<br>战斗用时 '+Math.floor(time/60)+' 分 '+Math.floor(time%60)+' 秒</p>'+study.summary()+btn('retry','再来一局')+btn('home','返回大厅',false));
  $('#retry').onclick=()=>loadout(chapter);$('#home').onclick=()=>show('menu')
 }
 $('#start').onclick=()=>loadout(1);$('#manual').onclick=guide;$('#pause').onclick=pause;$('#advance').onclick=interact;
@@ -2297,6 +2774,7 @@ window.addEventListener('pointerdown',e=>{
 },true);
 window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey)return;
+ if(study.modalKey(e))return;
  if(mixer.open){unlock();return}
  if(['Space','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
  if(e.repeat)return;unlock();keys[e.code]=true;
@@ -2340,8 +2818,8 @@ stick.onlostpointercapture=stick.onpointerup=stick.onpointercancel=e=>{
 let prev=0;
 function frame(ms){
  let dt=Math.min(.075,(ms-prev)/1000);prev=ms;
- if(mode==='play'&&!mixer.open){
- while(dt>0&&mode==='play'){let d=Math.min(dt,1/120);step(d);dt-=d}
+ if(mode==='play'&&!mixer.open&&!study.blocked){
+ while(dt>0&&mode==='play'&&!study.blocked){let d=Math.min(dt,1/120);step(d);dt-=d}
  draw()
  }else if(mode==='menu'||mode==='guide'||mode==='loadout')menuDraw(ms/1000);
  requestAnimationFrame(frame)

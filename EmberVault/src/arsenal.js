@@ -43,7 +43,7 @@ function loadout(area=1){
  startChapter=isOpen(area)?area:1;
  choices=areas.slice(1);
  const tip=progressSaved?'击败第 12 室首领后解锁下一张地图':'浏览器禁止保存，本次解锁仅在当前页面有效';
- show('loadout','<h1>选择起点</h1><p>已通关 '+completedMaps+' / 5　·　'+(completedMaps===5&&progressSaved?'全部地图已解锁':tip)+'</p><div class="routes">'+choices.map(regionCard).join('')+'</div><div class="row controls">'+btn('cancel','返回大厅',false)+btn('book','武器图鉴')+'</div>');
+ show('loadout','<h1>'+study.label+'</h1><p>已通关 '+completedMaps+' / 5　·　'+(completedMaps===5&&progressSaved?'全部地图已解锁':tip)+'</p><div class="routes">'+choices.map(regionCard).join('')+'</div><div class="row controls">'+btn('cancel','返回大厅',false)+btn('book','武器图鉴')+'</div>');
  document.querySelectorAll('.region').forEach((el,i)=>{
  const n=i+1,c=regionColors[n];if(isOpen(n))el.onclick=()=>begin(n);
  g=el.querySelector('canvas').getContext('2d');box(0,0,108,90,['#341728','#0e2d50','#493325','#093337','#22173d'][i]);

@@ -25,7 +25,7 @@ const waves=[[],['ssbsbm'],['sbbwm','kwbms'],['wwfsk','wsmbkw'],['ggawbd','bfkmg
 function discovered(){return rooms.filter(o=>o.seen)}
 function progress(){return rooms.filter(o=>o.id&&o.done).length}
 function ammo(id,q=0){return {id,q,n:guns[id].mag,cd:0,load:0}}
-function powerOf(s){return round(guns[s.id].dmg*(1+s.q*.24)*p.power)}
+function powerOf(s){return round(guns[s.id].dmg*(1+s.q*.24)*p.power*(p.boostUntil>session?1.2:1))}
 function shuffle(a){a=[...a];for(let j=a.length-1;j>0;j--){let k=ri(0,j);[a[k],a[j]]=[a[j],a[k]]}return a}
 function makeMap(){
  // Grow a rooted tree. Only a previously reached room may lead to a new tile.
@@ -59,11 +59,12 @@ function makeMap(){
  rewardsByStage=new Map(slots.map((v,i)=>[v,rewards[i]]));
  const candidates=shuffle([1,2,3,4,5,6,7,8,9,10,11].filter(i=>!rewardsByStage.has(i)));
  weaponStages=new Set(candidates.slice(0,ri(0,2)));
- deck=shuffle(titlesFor().slice(1,12))
+ deck=shuffle(titlesFor().slice(1,12));study.mapStart()
 }
 let rewardsByStage,deck,weaponStages;
 function begin(area=startChapter){
  if(!isOpen(area))return;
+ study.start();
  chapter=area;startChapter=area;carried=false;
  p={x:360,y:215,r:7,speed:111,hp:6,max:6,shield:2,cap:2,regen:0,inv:0,roll:0,wait:0,a:.16,weapon:ammo(0),power:1,velocity:1,critAmp:1.8,rate:1,crit:.06,dodge:1.6,talents:[],pierce:0,reload:1};
  kills=room=score=time=session=0;ally=null;stage=0;makeMap();enter(0);show('play')
@@ -156,10 +157,17 @@ function clearRoom(){
  if(stage===12){finishChapter();score+=p.hp*100;finish=1.4;burst(p.x,p.y,'#ffd259',50,140);return}
  if([3,6,9,11].includes(stage))p.hp=Math.min(p.max,p.hp+(stage===11?2:1));
  p.shield=p.cap;p.regen=0;
- let grade=p.weapon.q+1;let up=grade<=4&&[2,5,8,11].includes(stage);
- if(up)p.weapon.q=grade;
- for(let o of here.items)burst(o.x,o.y,'#ffcf64',16);
- float(clamp(p.x,54,666),p.y-20,up?'武器提升至'+grades[p.weapon.q]:'地牢已清空 · 通道开启','#ffe187')
+ const forge=[2,5,8,11].includes(stage)&&(p.weapon.q<4||study.enabled);
+ function finishRewards(){
+  let message='地牢已清空 · 通道开启';
+  if(forge){
+   if(p.weapon.q<4){p.weapon.q++;message='武器提升至'+grades[p.weapon.q]}
+   else{p.power*=1.1;message='武器伤害 +10%'}
+  }
+  for(let o of here.items)burst(o.x,o.y,'#ffcf64',16);
+  float(clamp(p.x,54,666),p.y-20,message,'#ffe187')
+ }
+ if(forge)study.upgrade(finishRewards);else finishRewards()
 }
 
 const team=[
@@ -190,11 +198,13 @@ const talents=[
  ['致命一击','暴击伤害提升至 2.5 倍，暴击率增加 10 个百分点','#ffc278',()=>{p.critAmp=2.5;p.crit+=.1}]
 ];
 function itemTitle(o){
+ if(o.camp&&!o.unlocked)return '答题开宝箱';
  return o.kind==='drop'?'拾取 '+grades[o.weapon.q]+guns[o.weapon.id].name:o.kind==='weapon'?'开启武器箱':o.kind==='hire'?(ally?'升级佣兵':'招募佣兵'):o.kind==='talent'?'天赋祭坛':'开启宝箱'
 }
 function interact(){
  if(!near||mode!=='play'||finish)return;
  const o=menuItem=near;let kind=o.kind;
+ if((kind==='chest'||kind==='weapon')&&study.chest(o))return;
  let title=itemTitle(o),sub='';
  if(kind==='weapon'){
  const weapon=ammo(ri(0,guns.length-1),rollGrade());

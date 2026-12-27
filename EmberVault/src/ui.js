@@ -99,7 +99,7 @@ function draw(){
  if($('#status').textContent!==txt)$('#status').textContent=txt
  }
  let boss=mobs.find(m=>m.boss);
- if(boss){box(154,32,172,12,'#090f23');box(156,34,168*boss.hp/boss.max,8,'#bd3045');label('地狱  ·  '+lords[chapter]+'  '+roman[boss.rank+1],240,38,7)}
+ if(boss){box(154,32,172,12,'#090f23');box(156,34,168*boss.hp/boss.max,8,'#bd3045');label((boss.stun>0?'眩晕 '+Math.ceil(boss.stun)+' 秒 · ':'地狱  ·  ')+lords[chapter]+'  '+roman[boss.rank+1],240,38,7)}
  if(!room&&!near&&!inHall()&&innerWidth>innerHeight){
  box(116,231,248,17,'#070e20e5');label(touch?'沿绿色箭头进入迷雾　·　自动锁定射击':'WASD 移动　 空格翻滚　 E 互动　 沿绿色箭头进入迷雾',240,239,8,'#ffe6b2')
  }
@@ -121,6 +121,7 @@ function resetInput(){
  for(let i of document.querySelectorAll('.stick i'))i.style.transform=''
 }
 function show(state,content=''){
+ if(state==='menu')study.reset();
  mode=state;mixMusic();resetInput();let home=state==='menu'||state==='guide'||state==='loadout';
  for(let sel of ['#cover','#menu','#record','#sparks'])$(sel).hidden=!home;
  $('#best').textContent=best;$('#world').hidden=home;$('#mapToggle').hidden=state!=='play';$('#status').hidden=home;$('#aim').hidden=home;
@@ -132,7 +133,7 @@ function show(state,content=''){
 }
 function btn(id,txt,gold=true){return '<button class="pixel '+(gold?'gold':'')+'" id="'+id+'">'+txt+'</button>'}
 function guide(){
- show('guide','<h1>操作指南</h1><p>开局仅有白色小手枪。击败第 12 室首领解锁下一张地图。<br>绿色箭头进入迷雾，蓝色箭头返回已探索的房间。</p><div class="guide">'+
+ show('guide','<h1>操作指南</h1><p class="studySummary">学习冒险中，靠近营地宝箱即可答题。点选答案或按数字键 1～3。<br>答题时战斗暂停。家长设置可调整题量、科目与时长。</p><p>开局仅有白色小手枪。击败第 12 室首领解锁下一张地图。<br>绿色箭头进入迷雾，蓝色箭头返回已探索的房间。</p><div class="guide">'+
  (touch?'<kbd>方向摇杆</kbd>只控制移动，遇敌自动开火<kbd>翻滚</kbd>松开摇杆后快速再推<kbd>靠近互动</kbd>使用宝箱、祭坛或招募点<kbd>小地图</kbd>点按查看已探索区域':'<kbd>WASD / 方向键</kbd>移动，遇敌自动开火<kbd>空格 / K</kbd>翻滚闪避<kbd>J / R</kbd>空房试射 / 装填<kbd>E</kbd>与附近设施互动<kbd>M / P / F</kbd>地图 / 暂停 / 全屏')+
  '</div><p>每图 0～2 个武器箱。清空第 2、5、8、11 室提升手中武器品质。<br>旧武器留在地上。天赋三选一。避开闪红的陷阱。<br>击杀有 0.8% 概率掉落红心，靠近回复 1 点生命。</p>'+btn('back','返回大厅'));
  $('#back').onclick=()=>show('menu')
@@ -140,17 +141,17 @@ function guide(){
 function pause(){
  if(mode==='pause'||mode==='atlas'){show('play');return}
  if(mode==='loot'){show('play');return}
- if(mode!=='play'||finish)return;
- show('pause','<h1>冒险暂停</h1><p>'+areas[chapter]+'　·　'+here.title+'　·　已清空 '+rooms.slice(1).filter(r=>r.done).length+' / 12　·　得分 '+score+'</p><p>'+'<span style="color:'+inks[p.weapon.q]+'">'+grades[p.weapon.q]+weaponName(p.weapon)+'　伤害 '+powerOf(p.weapon)+'</span>'+'</p><p>佣兵　'+(ally?team[ally.id].name+' Lv.'+ally.level+'　生命 '+ally.hp+' / '+ally.max:'未招募')+'<br>天赋　'+(p.talents.map(i=>talents[i][0]).join(' · ')||'未选择')+'</p>'+btn('resume','继续冒险')+btn('home','结束本局',false));
+ if(mode!=='play'||finish||study.blocked)return;
+ show('pause','<h1>冒险暂停</h1><p>'+areas[chapter]+'　·　'+here.title+'　·　已清空 '+rooms.slice(1).filter(r=>r.done).length+' / 12　·　得分 '+score+'</p><p>'+'<span style="color:'+inks[p.weapon.q]+'">'+grades[p.weapon.q]+weaponName(p.weapon)+'　伤害 '+powerOf(p.weapon)+'</span>'+'</p><p>佣兵　'+(ally?team[ally.id].name+' Lv.'+ally.level+'　生命 '+ally.hp+' / '+ally.max:'未招募')+'<br>天赋　'+(p.talents.map(i=>talents[i][0]).join(' · ')||'未选择')+'</p>'+study.summary()+btn('resume','继续冒险')+btn('home','结束本局',false));
  $('#resume').onclick=pause;$('#home').onclick=()=>{save();show('menu')}
 }
 function save(){best=Math.max(best,score);try{localStorage.emberBest=best}catch{}}
 function endGame(win){
  if(win&&chapter<5){
- save();show('crossing','<h1>' +areas[chapter]+'已清空</h1><p>已解锁　'+areas[chapter+1]+(progressSaved?'':'<br>浏览器禁止保存，关闭页面后将丢失解锁进度')+'<br>保留当前武器、天赋与存活的佣兵，恢复生命和护盾。</p>'+btn('cross','前往'+areas[chapter+1])+btn('home','返回大厅',false));
+ save();show('crossing','<h1>' +areas[chapter]+'已清空</h1><p>已解锁　'+areas[chapter+1]+(progressSaved?'':'<br>浏览器禁止保存，关闭页面后将丢失解锁进度')+'<br>保留当前武器、天赋与存活的佣兵，恢复生命和护盾。</p>'+study.summary()+btn('cross','前往'+areas[chapter+1])+btn('home','返回大厅',false));
  $('#cross').onclick=crossRealm;$('#home').onclick=()=>show('menu');return
  }
- save();show('end','<h1>'+(win?'虚空钟塔已征服':'火光熄灭')+'</h1><p>第 '+stage+' / 12 室　·　击败 '+kills+' 只怪物<br>得分 '+score+'　·　最高 '+best+'<br>战斗用时 '+Math.floor(time/60)+' 分 '+Math.floor(time%60)+' 秒</p>'+btn('retry','再来一局')+btn('home','返回大厅',false));
+ save();show('end','<h1>'+(win?'虚空钟塔已征服':'火光熄灭')+'</h1><p>第 '+stage+' / 12 室　·　击败 '+kills+' 只怪物<br>得分 '+score+'　·　最高 '+best+'<br>战斗用时 '+Math.floor(time/60)+' 分 '+Math.floor(time%60)+' 秒</p>'+study.summary()+btn('retry','再来一局')+btn('home','返回大厅',false));
  $('#retry').onclick=()=>loadout(chapter);$('#home').onclick=()=>show('menu')
 }
 $('#start').onclick=()=>loadout(1);$('#manual').onclick=guide;$('#pause').onclick=pause;$('#advance').onclick=interact;
@@ -188,6 +189,7 @@ window.addEventListener('pointerdown',e=>{
 },true);
 window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.altKey||e.metaKey)return;
+ if(study.modalKey(e))return;
  if(mixer.open){unlock();return}
  if(['Space','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
  if(e.repeat)return;unlock();keys[e.code]=true;
@@ -231,8 +233,8 @@ stick.onlostpointercapture=stick.onpointerup=stick.onpointercancel=e=>{
 let prev=0;
 function frame(ms){
  let dt=Math.min(.075,(ms-prev)/1000);prev=ms;
- if(mode==='play'&&!mixer.open){
- while(dt>0&&mode==='play'){let d=Math.min(dt,1/120);step(d);dt-=d}
+ if(mode==='play'&&!mixer.open&&!study.blocked){
+ while(dt>0&&mode==='play'&&!study.blocked){let d=Math.min(dt,1/120);step(d);dt-=d}
  draw()
  }else if(mode==='menu'||mode==='guide'||mode==='loadout')menuDraw(ms/1000);
  requestAnimationFrame(frame)
