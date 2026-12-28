@@ -33,7 +33,10 @@ function rangeSpawn(){
  shots=[];hazards=[];mobs=[];lab.respawn=0;lock=null;p.streakTarget=null;
  p.x=280;p.y=215;roomCamera();
  const id=Number(lab.target.slice(1));
- if(lab.target.startsWith('e'))spawnElite(id,445,215,lab.strong);
+ if(lab.target.startsWith('e')){
+  const target=spawnElite(id,445,215,lab.strong);
+  if(lab.rage){target.hp=target.max/2;enrageElite(target)}
+ }
  else if(lab.target.startsWith('b'))spawn('K',445,215);
  else if(lab.target==='mob'){
   for(const [i,c] of [...'sbkmfw'].entries())spawn(c,435+(i%2)*58,145+Math.floor(i/2)*69)
@@ -138,7 +141,7 @@ function practiceMenu(){
    $('#clearPerks').onclick=()=>{config.talents=[];render()};render()
   }else{
    pane.innerHTML='<label>测试对象<select id="labTarget">'+optionList(rangeTargets,config.target)+'</select></label>'+
-    '<div id="matchup"></div><div class="rangeGrid">'+[['strong','强化精英'],['still','目标静止'],['safe','玩家无敌'],['fast','快速冷却']].map(([k,name])=>
+    '<div id="matchup"></div><div class="rangeGrid">'+[['strong','强化精英'],['rage','半血狂怒'],['still','目标静止'],['safe','玩家无敌'],['fast','快速冷却']].map(([k,name])=>
       '<label class="toggle"><input type="checkbox" id="test-'+k+'" '+(config[k]?'checked':'')+'>'+name+'</label>').join('')+
      '</div><p>击杀后目标自动重生。关闭无敌后，阵亡会原地复活。<br>快速冷却在技能效果结束后即可再次释放。</p>';
    function render(){
@@ -146,10 +149,11 @@ function practiceMenu(){
     const e=k==='e'?elites[id]:null;
     const a=e?profile(e.affinities.slice(0,config.strong?3:2)):k==='b'?bossProfiles[id]:null;
     $('#test-strong').disabled=!e;
+    $('#test-rage').disabled=!e;
     $('#matchup').textContent=a?profileText(a)+'　'+relation({profile:a,boss:k==='b',strong:!!e&&config.strong},config.element)+(e?'　·　'+e.hint:''):'无弱点或抗性　·　选精英或首领测试属性克制'
    }
    bind('labTarget',v=>{config.target=v;render()});
-   for(const key of ['strong','still','safe','fast'])$('#test-'+key).onchange=e=>{config[key]=e.target.checked;render()};
+   for(const key of ['strong','rage','still','safe','fast'])$('#test-'+key).onchange=e=>{config[key]=e.target.checked;render()};
    render()
   }
  }

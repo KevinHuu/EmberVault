@@ -67,6 +67,7 @@ function damage(m,b){
  if(m.illusion){m.hp=0;burst(m.x,m.y,'#e090ff');return}
  if(lab){lab.total+=Math.min(b.dmg,m.hp);lab.first??=session;lab.last=session}
  m.hp-=b.dmg;m.hit=.045;if(b.chill&&!m.boss)m.chill=.85;
+ if(m.elite&&m.hp>0&&m.hp<=m.max/2)enrageElite(m);
  burst(m.x,m.y,b.c,4);float(m.x+ri(-5,5),m.y-13,(b.crit?'✦':'')+b.dmg,b.crit?'#ffd251':b.affinity>1?'#7bffb4':b.affinity<1?'#9aacc2':'#fff4cf');
  if(m.hp<=0){
  if(m.elite)eliteReward(m);
@@ -79,9 +80,10 @@ function damage(m,b){
  if(!lab)score+=m.boss?1500:(m.killScore??m.max*3);
  burst(m.x,m.y,m.type==='slime'?'#41ffb2':'#ff9a46',18,90);sfx('kill')}
 }
+function hostileScale(){return 1.1+.024*(chapter-1)+.01*stage}
 function hostile(m,a,s,r=3){
  if(m.elite)s*=m.strong?1.15:1.1;
- s*=1.1+.024*(chapter-1)+.01*stage;shots.push({x:m.x,y:m.y,dx:cos(a)*s,dy:sin(a)*s,life:6,c:chapter===1?'#ff3658':trapInk[chapter],bad:true,r})}
+ s*=hostileScale();shots.push({x:m.x,y:m.y,dx:cos(a)*s,dy:sin(a)*s,life:6,c:chapter===1?'#ff3658':trapInk[chapter],bad:true,r})}
 function woundAlly(){
  if(!ally||ally.inv>0||cleared)return;
  ally.hp--;ally.inv=1.55;burst(ally.x,ally.y,'#ff764f',5);
@@ -250,11 +252,14 @@ function step(dt){
  if(m.hp<=0)continue;
  tickElement(m,'burning','#ff813a');tickElement(m,'poison','#a3fa68');
  if(m.hp<=0)continue;
- if(m.freezeUntil>session){m.hit-=dt;m.vx=m.vy=0;continue}
+ if(m.freezeUntil>session){
+  if(m.pursuit)cancelPursuit(m);
+  m.hit-=dt;m.vx=m.vy=0;continue
+ }
  const reduction=Math.max(m.wetUntil>session?.2:0,m.frostUntil>session?m.frostPower:0,m.chill>0?.35:0);
  const factor=1-reduction*(m.boss?.5:m.elite?(m.strong?.5:.7):1);
  if(m.chill>0)m.chill-=dt;
- enemy(m,dt*factor);
+ enemy(m,m.pursuit?dt:dt*factor);
  if(dt>0){
  const k=m.vx===undefined||m.rush>0?1:1-Math.exp(-dt*36);
  m.vx=(m.vx||0)*(1-k)+k*(m.x-x)/dt;

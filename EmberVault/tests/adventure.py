@@ -81,7 +81,7 @@ BEAT_BOSS = """() => {
 }"""
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=which("chromium"))
+    browser = pw.chromium.launch(executable_path=which("chromium") or which("chrome"))
     page = browser.new_page(viewport={"width": 1024, "height": 600}, has_touch=True)
     page.set_default_timeout(30000)
     errors = []
@@ -178,6 +178,8 @@ with sync_playwright() as pw:
     print("Passed combat checks")
     js((GAME.parent / "tests/elements.js").read_text())
     print("Passed elite AI, rewards, elemental reactions and forge")
+    js((GAME.parent / "tests/pursuit.js").read_text(encoding="utf-8"))
+    print("Passed 15 elite pursuit sets, rage chains, timing and interrupts")
     page.tap("#practice")
     page.select_option("#labFamily","1")
     page.select_option("#labGun","17")
@@ -189,7 +191,9 @@ with sync_playwright() as pw:
     page.tap('[data-tab="2"]')
     page.select_option("#labTarget","e1")
     page.tap("#test-strong")
+    page.tap("#test-rage")
     page.tap("#labApply")
+    assert js("lab.rage && mobs[0].enraged")
     assert js("lab.strong && lab.target==='e1' && p.perks.lightning && p.skill===4 && p.weapon.id===17")
     page.wait_for_function("lab.total>0")
     page.tap("#labEdit")

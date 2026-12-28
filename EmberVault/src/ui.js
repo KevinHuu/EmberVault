@@ -49,6 +49,7 @@ function draw(){
  hud.clearRect(0,0,960,540);g=ctx;g.save();
  if(shake>0)g.translate(ri(-round(shake),round(shake)),ri(-round(shake),round(shake)));
  g.translate(-camX,-camY);terrain();drawSkills();
+ for(const m of mobs)if(m.pursuit)drawPursuit(m);
  glow(p.x,p.y,48,'#ffb34a1c');
  for(let b of blocks)glow(b.x+12,b.y+14,14,T[7]+'33');
  for(let i=0;i<26;i++){let x=18+(i*73)%682+sin(i+age)*6,y=370-((i*29+age*12)%304);g.globalAlpha=.35+.29*sin(age*2+i);box(x,y,1,2,T[7])}
@@ -127,6 +128,8 @@ function draw(){
  if(!action.hidden){let str=itemTitle(near)+(touch?'':'　[E]');if(action.textContent!==str)action.textContent=str}
  if(innerWidth<=innerHeight){$('#mobileHint').style.visibility=started?'hidden':'visible';
  let txt=here.title+'　'+(cleared?'通道开放':'剩余 '+(mobs.length+portals.length))+'\n'+grades[s.q]+weaponName(s)+'　'+ammoText;
+ const attacker=mobs.find(m=>m.pursuit);
+ if(attacker)txt+='\n'+pursuitTitle(attacker);
  if($('#status').textContent!==txt)$('#status').textContent=txt
  }
  let boss=mobs.find(m=>m.boss);

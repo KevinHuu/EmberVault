@@ -952,8 +952,8 @@ function mercSprite(x,y,id,a){
 }
 function drawDanger(){
  for(let h of hazards){
- const active=h.wait<=0,c=active?(chapter===1?'#abf758':trapInk[chapter]):'#ffb658';
- ellipse(h.x,h.y,h.r,h.r,active?(chapter===1?'#78f42f54':trapInk[chapter]+'54'):'#ff982627');
+ const active=h.wait<=0,c=h.kind==='pursuit'?'#ff465f':active?(chapter===1?'#abf758':trapInk[chapter]):'#ffb658';
+ ellipse(h.x,h.y,h.r,h.r,h.kind==='pursuit'?'#ff3546aa':active?(chapter===1?'#78f42f54':trapInk[chapter]+'54'):'#ff982627');
  for(let i=0;i<48;i++){
  let a=i*TAU/48+age*.5;
  box(h.x+h.r*cos(a),h.y+h.r*sin(a),2,2,c);
@@ -2030,6 +2030,7 @@ function damage(m,b){
  if(m.illusion){m.hp=0;burst(m.x,m.y,'#e090ff');return}
  if(lab){lab.total+=Math.min(b.dmg,m.hp);lab.first??=session;lab.last=session}
  m.hp-=b.dmg;m.hit=.045;if(b.chill&&!m.boss)m.chill=.85;
+ if(m.elite&&m.hp>0&&m.hp<=m.max/2)enrageElite(m);
  burst(m.x,m.y,b.c,4);float(m.x+ri(-5,5),m.y-13,(b.crit?'✦':'')+b.dmg,b.crit?'#ffd251':b.affinity>1?'#7bffb4':b.affinity<1?'#9aacc2':'#fff4cf');
  if(m.hp<=0){
  if(m.elite)eliteReward(m);
@@ -2042,9 +2043,10 @@ function damage(m,b){
  if(!lab)score+=m.boss?1500:(m.killScore??m.max*3);
  burst(m.x,m.y,m.type==='slime'?'#41ffb2':'#ff9a46',18,90);sfx('kill')}
 }
+function hostileScale(){return 1.1+.024*(chapter-1)+.01*stage}
 function hostile(m,a,s,r=3){
  if(m.elite)s*=m.strong?1.15:1.1;
- s*=1.1+.024*(chapter-1)+.01*stage;shots.push({x:m.x,y:m.y,dx:cos(a)*s,dy:sin(a)*s,life:6,c:chapter===1?'#ff3658':trapInk[chapter],bad:true,r})}
+ s*=hostileScale();shots.push({x:m.x,y:m.y,dx:cos(a)*s,dy:sin(a)*s,life:6,c:chapter===1?'#ff3658':trapInk[chapter],bad:true,r})}
 function woundAlly(){
  if(!ally||ally.inv>0||cleared)return;
  ally.hp--;ally.inv=1.55;burst(ally.x,ally.y,'#ff764f',5);
@@ -2213,11 +2215,14 @@ function step(dt){
  if(m.hp<=0)continue;
  tickElement(m,'burning','#ff813a');tickElement(m,'poison','#a3fa68');
  if(m.hp<=0)continue;
- if(m.freezeUntil>session){m.hit-=dt;m.vx=m.vy=0;continue}
+ if(m.freezeUntil>session){
+  if(m.pursuit)cancelPursuit(m);
+  m.hit-=dt;m.vx=m.vy=0;continue
+ }
  const reduction=Math.max(m.wetUntil>session?.2:0,m.frostUntil>session?m.frostPower:0,m.chill>0?.35:0);
  const factor=1-reduction*(m.boss?.5:m.elite?(m.strong?.5:.7):1);
  if(m.chill>0)m.chill-=dt;
- enemy(m,dt*factor);
+ enemy(m,m.pursuit?dt:dt*factor);
  if(dt>0){
  const k=m.vx===undefined||m.rush>0?1:1-Math.exp(-dt*36);
  m.vx=(m.vx||0)*(1-k)+k*(m.x-x)/dt;
@@ -2514,7 +2519,10 @@ function castSkill(){
   p.dx=cos(a);p.dy=sin(a);p.roll=s.duration
  }else if(id===2){
   lock=null;aimHint='';
-  for(const m of mobs){m.tell=0;m.searchAngle=angle(m,p)}
+  for(const m of mobs){
+   if(m.elite)cancelPursuit(m);
+   m.tell=0;m.searchAngle=angle(m,p)
+  }
  }else if(id===3){
   p.weapon.load=0;p.weapon.n=capacity(guns[p.weapon.id]);p.weapon.cd=0
  }
@@ -2752,13 +2760,14 @@ const elites=[
 });
 let eliteDeck=[];
 function spawnElite(id,x,y,strong=false){
- const elite=elites[id],mult=strong?12:7;
+ const elite=elites[id],mult=strong?18:10;
  const base=round(49*(1.24+.081*(stage-1)+.083*(wave-1)+.048*(chapter-1)));
  const max=base*mult;
  const m={x,y,elite,type:elite.type,profile:profile(elite.affinities.slice(0,strong?3:2)),strong,
    max,hp:max,killScore:base*3*(strong?10:5),r:strong?14:12,
    speed:elite.speed*(strong?1.25:1.15),cd:strong?.55:.75,t:0,phase:0,rank:0,tell:0,
    a:angle({x,y},p),facing:angle({x,y},p),hit:0,rush:0,side:pick([-1,1])};
+ m.nextSkill=0;
  mobs.push(m);return m
 }
 function eliteSound(){
@@ -2768,7 +2777,7 @@ function eliteSound(){
  gain.gain.setValueAtTime(.055,now);gain.gain.exponentialRampToValueAtTime(.0001,now+.7);
  o.connect(gain).connect(effectsBus);o.start(now);o.stop(now+.7)
 }
-function eliteColor(m){return m.strong?'#ff645b':'#ffd567'}
+function eliteColor(m){return m.enraged?'#ff344f':m.strong?'#ff645b':'#ffd567'}
 function armorFactor(m,b){
  if(!m.elite||m.stun>0||m.freezeUntil>session)return 1;
  const id=m.elite.id;
@@ -2846,12 +2855,17 @@ function releaseElite(m){
   case 13:m.rush=9;m.bounces=3;break;
   case 14:m.beam=.36;break
  }
+ m.pendingPursuit=true
+ m.pursuitDelay=(id===6||id===12) ? .65 : 0;
 }
 function beamAngles(m){return m.elite.id===14?[m.a-.22,m.a,m.a+.22]:[m.a,m.a+PI]}
 function eliteAI(m,dt){
  const id=m.elite.id,a=angle(m,p),d=dist(m,p);
  m.t+=dt;m.cd-=dt;m.hit-=dt;
- if(m.stun>0){m.stun-=dt;return}
+ if(m.stun>0){
+  if(m.pursuit)cancelPursuit(m);
+  m.stun-=dt;return
+ }
  if(m.beam>0){
   if(id===7)m.a+=dt*(m.strong?1.65:1.55);
   for(const theta of beamAngles(m)){
@@ -2877,6 +2891,15 @@ function eliteAI(m,dt){
    m.lift=sin(f*PI)*40
   }
   if(m.tell<=0)releaseElite(m)
+ }else if(m.pendingPursuit){
+  // Wait for rushes, beams and their built-in recovery before locking on.
+  m.pursuitDelay-=dt;
+  if(m.pursuitDelay<=0){
+   m.pendingPursuit=false;
+   startPursuit(m,m.enraged&&m.strong?2:1)
+  }
+ }else if(m.pursuit){
+  advancePursuit(m,dt)
  }else if(m.cd<=0){
   aimElite(m)
  }else{
@@ -2892,6 +2915,13 @@ function eliteAI(m,dt){
 }
 function drawElite(m){
  const {x,y,r,elite,t}=m,id=elite.id,c=eliteColor(m);
+ if(m.enraged){
+  glow(x,y,38,'#ff10308c');
+  for(let i=0;i<12;i++){
+   const a=t*2+i*TAU/12,d=r+5+sin(t*7);
+   box(x+d*cos(a)-1,y+d*sin(a)-1,2,3,'#ff344f')
+  }
+ }
  glow(x,y,r*2,c+'50');
  if(m.beam>0||m.tell>0){
   const laser=id===14||id===7;
@@ -2928,7 +2958,7 @@ function drawElite(m){
  const lx=clamp(x-camX,42,438),ly=clamp(y-camY-40,39,235);
  if(Math.abs(lx+camX-x)<50&&Math.abs(ly+camY-y)<75){
   box(lx+camX-38,ly+camY-6,76,24,'#060c1ee0');
-  label((m.strong?'◆ ':'◇ ')+elite.name,lx,ly,7,c);
+  label((m.strong?'◆ ':'◇ ')+(m.enraged?'怒 · ':'')+elite.name,lx,ly,7,c);
   box(lx+camX-33,ly+camY+5,66,3,'#632338');box(lx+camX-33,ly+camY+5,66*m.hp/m.max,3,c);
   label(profileText(m.profile),lx,ly+13,6.6,'#d1f2ff')
  }
@@ -2941,6 +2971,142 @@ function drawEliteWarning(){
  label((strong?'强化精英 · ':'精英 · ')+e.name+'　'+Math.ceil(waveTimer)+' 秒',240,85,10,eliteColor(target));
  label(profileText(target.profile)+'　'+relation(target,p.weapon.element),240,104,8);
  label(e.hint,240,120,8,'#85eef3')
+}
+
+const hellSets=[
+ '021','132','453','034','145',
+ '250','041','152','234','053',
+ '124','341','015','240','352'
+];
+const pursuitNames=['猎杀扇射','缺口星环','落雷连锁','双翼夹击','螺旋弹幕','十字封锁'];
+const pursuitLife=3.6;
+
+function enrageElite(m){
+ if(m.enraged)return;
+ m.enraged=true;m.speed*=1.15;m.nextSkill=2;
+ burst(m.x,m.y,'#ff294b',22,90);
+ float(m.x,m.y-23,'地狱狂怒','#ff5367')
+}
+
+// Snapshot both origins and targets. Warnings and attacks share these exact coordinates.
+function pursuitWaves(m,id){
+ const x=p.x,y=p.y,a=angle(m,p),waves=[];
+ function wave(at){
+  const hits=[];
+  waves.push({at,hits});
+  return hits
+ }
+ function volley(at,n,start,gap,speed){
+  const hits=wave(at);
+  for(let j=0;j<n;j++)hits.push({x:m.x,y:m.y,a:start+j*gap,speed})
+ }
+ switch(id){
+  case 0:
+   volley(0,5,a-.48,.24,111);
+   volley(.32,5,a-.36,.24,111);
+   break;
+  case 1:
+   // 15 occupied positions on an 18-slot ring, with one wide exit.
+   volley(0,15,a+2.5*TAU/18,TAU/18,94);
+   break;
+  case 2:
+   wave(0).push({x,y,r:24});
+   wave(.38).push({x:x-58,y,r:22},{x:x+58,y,r:22});
+   break;
+  case 3:{
+   const hits=wave(0),cy=clamp(y,158,252);
+   for(const side of [-1,1])for(let j=-2;j<=2;j++){
+    hits.push({x:clamp(x+side*118,16,704),y:cy+48*j+(side<0?0:24),a:side<0?0:PI,speed:100})
+   }
+   break
+  }
+  case 4:
+   for(let j=0;j<4;j++)volley(.16*j,4,a+j*PI/9,PI/2,88);
+   break;
+  case 5:{
+   const row=wave(0),column=wave(.48);
+   for(let j=-3;j<=3;j++){
+    row.push({x:x+j*36,y,r:20});
+    column.push({x,y:y+j*36,r:20})
+   }
+   break
+  }
+ }
+ // Clip each guide once at lock-on, using the same wall radius as bullet().
+ for(const {hits} of waves)for(const hit of hits){
+  if(hit.r)continue;
+  const dx=cos(hit.a),dy=sin(hit.a);
+  const range=hit.speed*hostileScale()*pursuitLife;
+  let length=0;
+  while(length<range){
+   const px=hit.x+dx*length,py=hit.y+dy*length;
+   if(px<14||px>706||py<58||py>375||blocks.some(b=>overlaps(px,py,1,b)))break;
+   length+=4
+  }
+  hit.length=length
+ }
+ return waves
+}
+
+function startPursuit(m,count){
+ const id=Number(hellSets[m.elite.id][m.nextSkill]);
+ m.nextSkill=(m.nextSkill+1)%(m.enraged?3:2);
+ const warning=m.enraged?.72:.9;
+ m.pursuit={id,count,warning,time:-warning,waves:pursuitWaves(m,id)}
+}
+function cancelPursuit(m){
+ m.pendingPursuit=false;m.pursuit=null;
+ m.cd=Math.max(.55,m.cd)
+}
+function advancePursuit(m,dt){
+ const attack=m.pursuit;
+ attack.time+=dt;
+ while(attack.waves.length&&attack.time+1e-8>=attack.waves[0].at){
+  sfx('enemy');
+  for(const hit of attack.waves.shift().hits){
+   if(hit.r){
+    markHazard(hit.x,hit.y,hit.r,0,.16,'pursuit');
+    burst(hit.x,hit.y,'#ff6343',6,56)
+   }else{
+    hostile(hit,hit.a,hit.speed);
+    const b=shots.at(-1);
+    b.c='#ff465f';b.life=pursuitLife
+   }
+  }
+ }
+ if(attack.waves.length)return;
+ // Each link must give the player its own full warning and a fresh dodge direction.
+ if(attack.count>1)startPursuit(m,attack.count-1);
+ else cancelPursuit(m)
+}
+function pursuitTitle(m){
+ return (m.enraged?'地狱狂怒':'追击')+' · '+pursuitNames[m.pursuit.id]
+}
+function drawPursuit(m){
+ const {time,warning,waves}=m.pursuit;
+ g.save();
+ g.beginPath();g.rect(14,58,692,317);g.clip();
+ for(const wave of waves){
+  const imminent=wave.at-time<.22;
+  g.strokeStyle=imminent?'#fff094':'#ff7258';
+  g.lineWidth=imminent?1.5:1;
+  g.setLineDash(imminent?[]:[5,5]);
+  g.globalAlpha=wave===waves[0]?.92:.46;
+  for(const {x,y,a,r,length} of wave.hits){
+   g.beginPath();
+   if(r){
+    g.arc(x,y,r,0,TAU);g.fillStyle='#ff33444d';g.fill()
+   }else{
+    g.moveTo(x,y);g.lineTo(x+length*cos(a),y+length*sin(a))
+   }
+   g.stroke()
+  }
+ }
+ g.restore();
+ const color=m.enraged?'#ff5266':'#ffb763';
+ box(camX+192,camY+32,96,15,'#190d1cf2');
+ box(camX+192,camY+45,96*clamp(1+time/warning,0,1),2,color);
+ label(pursuitTitle(m),240,38,8,color)
 }
 
 // The range uses the real shooting, enemy and skill paths, with no campaign exits.
@@ -2978,7 +3144,10 @@ function rangeSpawn(){
  shots=[];hazards=[];mobs=[];lab.respawn=0;lock=null;p.streakTarget=null;
  p.x=280;p.y=215;roomCamera();
  const id=Number(lab.target.slice(1));
- if(lab.target.startsWith('e'))spawnElite(id,445,215,lab.strong);
+ if(lab.target.startsWith('e')){
+  const target=spawnElite(id,445,215,lab.strong);
+  if(lab.rage){target.hp=target.max/2;enrageElite(target)}
+ }
  else if(lab.target.startsWith('b'))spawn('K',445,215);
  else if(lab.target==='mob'){
   for(const [i,c] of [...'sbkmfw'].entries())spawn(c,435+(i%2)*58,145+Math.floor(i/2)*69)
@@ -3083,7 +3252,7 @@ function practiceMenu(){
    $('#clearPerks').onclick=()=>{config.talents=[];render()};render()
   }else{
    pane.innerHTML='<label>测试对象<select id="labTarget">'+optionList(rangeTargets,config.target)+'</select></label>'+
-    '<div id="matchup"></div><div class="rangeGrid">'+[['strong','强化精英'],['still','目标静止'],['safe','玩家无敌'],['fast','快速冷却']].map(([k,name])=>
+    '<div id="matchup"></div><div class="rangeGrid">'+[['strong','强化精英'],['rage','半血狂怒'],['still','目标静止'],['safe','玩家无敌'],['fast','快速冷却']].map(([k,name])=>
       '<label class="toggle"><input type="checkbox" id="test-'+k+'" '+(config[k]?'checked':'')+'>'+name+'</label>').join('')+
      '</div><p>击杀后目标自动重生。关闭无敌后，阵亡会原地复活。<br>快速冷却在技能效果结束后即可再次释放。</p>';
    function render(){
@@ -3091,10 +3260,11 @@ function practiceMenu(){
     const e=k==='e'?elites[id]:null;
     const a=e?profile(e.affinities.slice(0,config.strong?3:2)):k==='b'?bossProfiles[id]:null;
     $('#test-strong').disabled=!e;
+    $('#test-rage').disabled=!e;
     $('#matchup').textContent=a?profileText(a)+'　'+relation({profile:a,boss:k==='b',strong:!!e&&config.strong},config.element)+(e?'　·　'+e.hint:''):'无弱点或抗性　·　选精英或首领测试属性克制'
    }
    bind('labTarget',v=>{config.target=v;render()});
-   for(const key of ['strong','still','safe','fast'])$('#test-'+key).onchange=e=>{config[key]=e.target.checked;render()};
+   for(const key of ['strong','rage','still','safe','fast'])$('#test-'+key).onchange=e=>{config[key]=e.target.checked;render()};
    render()
   }
  }
@@ -3156,6 +3326,7 @@ function draw(){
  hud.clearRect(0,0,960,540);g=ctx;g.save();
  if(shake>0)g.translate(ri(-round(shake),round(shake)),ri(-round(shake),round(shake)));
  g.translate(-camX,-camY);terrain();drawSkills();
+ for(const m of mobs)if(m.pursuit)drawPursuit(m);
  glow(p.x,p.y,48,'#ffb34a1c');
  for(let b of blocks)glow(b.x+12,b.y+14,14,T[7]+'33');
  for(let i=0;i<26;i++){let x=18+(i*73)%682+sin(i+age)*6,y=370-((i*29+age*12)%304);g.globalAlpha=.35+.29*sin(age*2+i);box(x,y,1,2,T[7])}
@@ -3234,6 +3405,8 @@ function draw(){
  if(!action.hidden){let str=itemTitle(near)+(touch?'':'　[E]');if(action.textContent!==str)action.textContent=str}
  if(innerWidth<=innerHeight){$('#mobileHint').style.visibility=started?'hidden':'visible';
  let txt=here.title+'　'+(cleared?'通道开放':'剩余 '+(mobs.length+portals.length))+'\n'+grades[s.q]+weaponName(s)+'　'+ammoText;
+ const attacker=mobs.find(m=>m.pursuit);
+ if(attacker)txt+='\n'+pursuitTitle(attacker);
  if($('#status').textContent!==txt)$('#status').textContent=txt
  }
  let boss=mobs.find(m=>m.boss);

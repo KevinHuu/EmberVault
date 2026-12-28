@@ -18,6 +18,7 @@ const scripts = [
   "skills.js",
   "elements.js",
   "elites.js",
+  "pursuit.js",
   "practice.js",
   "ui.js",
   "atlas.js"

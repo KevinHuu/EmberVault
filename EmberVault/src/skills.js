@@ -78,7 +78,10 @@ function castSkill(){
   p.dx=cos(a);p.dy=sin(a);p.roll=s.duration
  }else if(id===2){
   lock=null;aimHint='';
-  for(const m of mobs){m.tell=0;m.searchAngle=angle(m,p)}
+  for(const m of mobs){
+   if(m.elite)cancelPursuit(m);
+   m.tell=0;m.searchAngle=angle(m,p)
+  }
  }else if(id===3){
   p.weapon.load=0;p.weapon.n=capacity(guns[p.weapon.id]);p.weapon.cd=0
  }

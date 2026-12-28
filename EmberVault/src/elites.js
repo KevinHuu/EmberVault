@@ -22,13 +22,14 @@ const elites=[
 });
 let eliteDeck=[];
 function spawnElite(id,x,y,strong=false){
- const elite=elites[id],mult=strong?12:7;
+ const elite=elites[id],mult=strong?18:10;
  const base=round(49*(1.24+.081*(stage-1)+.083*(wave-1)+.048*(chapter-1)));
  const max=base*mult;
  const m={x,y,elite,type:elite.type,profile:profile(elite.affinities.slice(0,strong?3:2)),strong,
    max,hp:max,killScore:base*3*(strong?10:5),r:strong?14:12,
    speed:elite.speed*(strong?1.25:1.15),cd:strong?.55:.75,t:0,phase:0,rank:0,tell:0,
    a:angle({x,y},p),facing:angle({x,y},p),hit:0,rush:0,side:pick([-1,1])};
+ m.nextSkill=0;
  mobs.push(m);return m
 }
 function eliteSound(){
@@ -38,7 +39,7 @@ function eliteSound(){
  gain.gain.setValueAtTime(.055,now);gain.gain.exponentialRampToValueAtTime(.0001,now+.7);
  o.connect(gain).connect(effectsBus);o.start(now);o.stop(now+.7)
 }
-function eliteColor(m){return m.strong?'#ff645b':'#ffd567'}
+function eliteColor(m){return m.enraged?'#ff344f':m.strong?'#ff645b':'#ffd567'}
 function armorFactor(m,b){
  if(!m.elite||m.stun>0||m.freezeUntil>session)return 1;
  const id=m.elite.id;
@@ -116,12 +117,17 @@ function releaseElite(m){
   case 13:m.rush=9;m.bounces=3;break;
   case 14:m.beam=.36;break
  }
+ m.pendingPursuit=true
+ m.pursuitDelay=(id===6||id===12) ? .65 : 0;
 }
 function beamAngles(m){return m.elite.id===14?[m.a-.22,m.a,m.a+.22]:[m.a,m.a+PI]}
 function eliteAI(m,dt){
  const id=m.elite.id,a=angle(m,p),d=dist(m,p);
  m.t+=dt;m.cd-=dt;m.hit-=dt;
- if(m.stun>0){m.stun-=dt;return}
+ if(m.stun>0){
+  if(m.pursuit)cancelPursuit(m);
+  m.stun-=dt;return
+ }
  if(m.beam>0){
   if(id===7)m.a+=dt*(m.strong?1.65:1.55);
   for(const theta of beamAngles(m)){
@@ -147,6 +153,15 @@ function eliteAI(m,dt){
    m.lift=sin(f*PI)*40
   }
   if(m.tell<=0)releaseElite(m)
+ }else if(m.pendingPursuit){
+  // Wait for rushes, beams and their built-in recovery before locking on.
+  m.pursuitDelay-=dt;
+  if(m.pursuitDelay<=0){
+   m.pendingPursuit=false;
+   startPursuit(m,m.enraged&&m.strong?2:1)
+  }
+ }else if(m.pursuit){
+  advancePursuit(m,dt)
  }else if(m.cd<=0){
   aimElite(m)
  }else{
@@ -162,6 +177,13 @@ function eliteAI(m,dt){
 }
 function drawElite(m){
  const {x,y,r,elite,t}=m,id=elite.id,c=eliteColor(m);
+ if(m.enraged){
+  glow(x,y,38,'#ff10308c');
+  for(let i=0;i<12;i++){
+   const a=t*2+i*TAU/12,d=r+5+sin(t*7);
+   box(x+d*cos(a)-1,y+d*sin(a)-1,2,3,'#ff344f')
+  }
+ }
  glow(x,y,r*2,c+'50');
  if(m.beam>0||m.tell>0){
   const laser=id===14||id===7;
@@ -198,7 +220,7 @@ function drawElite(m){
  const lx=clamp(x-camX,42,438),ly=clamp(y-camY-40,39,235);
  if(Math.abs(lx+camX-x)<50&&Math.abs(ly+camY-y)<75){
   box(lx+camX-38,ly+camY-6,76,24,'#060c1ee0');
-  label((m.strong?'◆ ':'◇ ')+elite.name,lx,ly,7,c);
+  label((m.strong?'◆ ':'◇ ')+(m.enraged?'怒 · ':'')+elite.name,lx,ly,7,c);
   box(lx+camX-33,ly+camY+5,66,3,'#632338');box(lx+camX-33,ly+camY+5,66*m.hp/m.max,3,c);
   label(profileText(m.profile),lx,ly+13,6.6,'#d1f2ff')
  }

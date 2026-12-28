@@ -51,8 +51,8 @@ function mercSprite(x,y,id,a){
 }
 function drawDanger(){
  for(let h of hazards){
- const active=h.wait<=0,c=active?(chapter===1?'#abf758':trapInk[chapter]):'#ffb658';
- ellipse(h.x,h.y,h.r,h.r,active?(chapter===1?'#78f42f54':trapInk[chapter]+'54'):'#ff982627');
+ const active=h.wait<=0,c=h.kind==='pursuit'?'#ff465f':active?(chapter===1?'#abf758':trapInk[chapter]):'#ffb658';
+ ellipse(h.x,h.y,h.r,h.r,h.kind==='pursuit'?'#ff3546aa':active?(chapter===1?'#78f42f54':trapInk[chapter]+'54'):'#ff982627');
  for(let i=0;i<48;i++){
  let a=i*TAU/48+age*.5;
  box(h.x+h.r*cos(a),h.y+h.r*sin(a),2,2,c);
