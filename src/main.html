@@ -145,7 +145,8 @@ h1{font-size:6cqw}p,.guide,kbd{font-size:3.4cqw}.guide{gap:3cqw}
  #mapToggle:hover,#mapToggle:focus-visible{box-shadow:inset 0 0 0 .13cqw #ffcd68}
  .atlas{display:grid;grid-template-columns:repeat(3,16cqw);gap:2cqw 3cqw;margin:1.5cqw auto}
  .tile{height:8cqw;background:#182e49;border:.16cqw solid var(--ink);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4cqw}
- .tile.current{background:#513b28;box-shadow:inset 0 0 0 .3cqw #302223}
+ .tile[data-warp]{cursor:pointer}.tile[data-warp]:hover,.tile[data-warp]:focus{background:#12473e}
+.tile.current{background:#513b28;box-shadow:inset 0 0 0 .3cqw #302223}
  .tile small{color:var(--ink);font-size:1cqw}
  .tile b{color:var(--ink);font-size:1.6cqw}
  .tile span{color:#f8e7cb;font-size:1cqw;min-height:1.1em}
@@ -213,7 +214,7 @@ h1{font-size:6cqw}p,.guide,kbd{font-size:3.4cqw}.guide{gap:3cqw}
 .region b{font-size:1.64cqw;color:var(--hue)}
 .region span{font-size:1.36cqw}
 .region small{font-size:1.13cqw;color:#aec5dd}
-.catalog{grid-template-columns:repeat(8,1fr);gap:.5cqw}
+.catalog{grid-template-columns:repeat(10,1fr);gap:.5cqw}
 .catalog button{background:#1c3556;font-size:1.44cqw;height:3.4cqw;color:#b8cde1}
 .catalog .chosen{background:#ffbf67;color:#1f1c34}
 .models{grid-template-columns:repeat(2,38cqw);gap:.55cqw}
@@ -230,7 +231,7 @@ h1{font-size:6cqw}p,.guide,kbd{font-size:3.4cqw}.guide{gap:3cqw}
  .region canvas{grid-row:1/3;width:17cqw}
  .region b{font-size:4.5cqw;grid-row:1/3}
  .region span{font-size:3.4cqw}.region small{font-size:3cqw}
- .catalog{grid-template-columns:repeat(4,1fr);gap:1cqw}
+ .catalog{grid-template-columns:repeat(5,1fr);gap:1cqw}
  .catalog button{height:8cqw;font-size:3.7cqw}
  .models{grid-template-columns:1fr;gap:1cqw}
  .models canvas{width:17cqw}.models b{font-size:3.6cqw}
@@ -291,14 +292,14 @@ h1{font-size:6cqw}p,.guide,kbd{font-size:3.4cqw}.guide{gap:3cqw}
 <button id="full" class="square" aria-label="全屏"><svg viewBox="0 0 16 16"><path d="M1 1h6v2H3v4H1zm8 0h6v6h-2V3H9zM1 9h2v4h4v2H1zm12 0h2v6H9v-2h4z"/></svg></button>
 <button id="pause" class="square" aria-label="暂停" hidden><svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zm6 0h4v12H9z"/></svg></button>
 </div>
-<div id="mobileHint" hidden>沿绿色箭头进入迷雾　·　按住开火可试枪<br>点击右下角释放当前技能</div><div id="status" hidden></div><div class="pad"><div class="stick" id="walk"><i class="center">移动</i></div></div>
+<div id="mobileHint" hidden>沿绿色箭头进入迷雾　·　拖动右摇杆射击<br>点击右下角释放当前技能</div><div id="status" hidden></div><div class="pad"><div class="stick" id="walk"><i class="center">移动</i></div></div>
 <div id="rangeStats" hidden></div>
 <button id="labEdit" hidden>测试配置 [T]</button>
 <div id="combatBar" hidden>
  <button id="statsButton" title="角色看板 [C]">角色</button>
  <button id="autoFire" title="自动开火 [G]" aria-pressed="true">自动开火 · 开</button>
 </div>
-<button id="fire" title="按住开火 [J]" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 0v7m0 10v7M0 12h7m10 0h7"/><circle cx="12" cy="12" r="1.5"/></svg>开火</button>
+<button id="fire" title="拖动瞄准，按住开火 [J]" aria-label="射击摇杆" hidden><i>开火</i></button>
 <button id="ability" hidden></button>
 <button id="advance" class="pixel gold" hidden>选择战利品　[E]</button>
 <div id="overlay" class="center" hidden></div>

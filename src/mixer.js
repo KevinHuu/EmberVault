@@ -119,12 +119,14 @@ const shotProfiles=[
  [205,.078,.46], // SMG
  [ 94,.365,.84], // sniper
  [310,.205,.53], // bow
- [223,.149,.61]  // crossbow
+ [223,.149,.61], // crossbow
+ [720,.095,.2], // laser
+ [105,.29,.32] // EMP
 ];
 const shotBuffers=[];
 function makeShot(family){
  const [hz,decay]=shotProfiles[family],rate=ac.sampleRate;
- const bow=family>=6,echo=Math.round(rate*.061);
+ const bow=family===6||family===7,echo=Math.round(rate*.061);
  const buffer=ac.createBuffer(1,Math.ceil(rate*decay)+2*echo,rate);
  const data=buffer.getChannelData(0);
  // Split noise into a sharp muzzle crack and a low, longer powder burst.
@@ -137,7 +139,9 @@ function makeShot(family){
   const crack=(high-low)*Math.exp(-u*13);
   const phase=2*Math.PI*hz*t;
   let sample;
-  if(bow){
+  if(family===8)sample=Math.sin(TAU*hz*t*(1-.42*u))*Math.exp(-u*4);
+  else if(family===9)sample=(Math.sin(TAU*hz*t*(2-u))+.24*noise)*Math.exp(-u*5);
+  else if(bow){
    const string=Math.sin(phase+.65*Math.sin(phase*2))+.32*Math.sin(phase*3.02);
    sample=.46*string*Math.exp(-u*5)+crack*(family===7?1.3:.4)
           +high*3*u*Math.exp(-u*6)

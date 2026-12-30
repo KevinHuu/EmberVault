@@ -11,7 +11,7 @@
    damage(m,{id:-1,c:'#fff',dmg:m.hp});damage(m,{id:-1,c:'#fff',dmg:1});
    Math.random=random;
    const box=here.items[0];
-   check(here.items.length===1&&box.q===(strong?4:3),'guaranteed chest '+e.id);
+   check(here.items.length===1&&box.q===4,'guaranteed chest '+e.id);
    check(!blocks.some(b=>overlaps(box.x,box.y,18,b)),'reachable');
    mobs=[];near=box;interact();
    const pool=choices.map(c=>c.gun).join();
@@ -23,15 +23,15 @@
    check(mode==='play'&&box.used&&p.weapon.q===box.q,'claim once');
    const id=p.weapon.id;
    shots=[];fireTap=true;step(.01);
-   check(shots.some(b=>b.direct&&b.id===id),'test fire after swap');
+   check(p.weapon.turn===1,'test fire after swap');
    near=here.items.find(o=>o.kind==='drop'&&o.weapon===old);
    interact();choose(0);
    check(p.weapon===old&&old.q===quality,'unchanged old gun')
   }
   near={kind:'chest',x:340,y:215};interact();choose(0);
   check(p.weapon.q===0&&p.cap===3,'supplies do not upgrade weapon');
-  const oldDrift=[2.2,3.2,1.8,3,3.5,.8,1.6,1.3];
-  check(deviationDegrees.every((d,i)=>d>oldDrift[i]),'spread');
+  const oldDrift=[3.4,4.8,2.9,5.6,5.2,1.65,2.4,2.1];
+  check(oldDrift.every((d,i)=>Math.abs(deviationDegrees[i]-d*1.3)<1e-8),'spread');
   for(const [id,w] of guns.entries()){
    if(w.family===3)check(w.dmg===round([9,18,7,11,13,10,8,22][w.variant]*.8),'machine gun '+id);
    check(w.trait&&w.desc.includes(w.trait),'trait '+id)

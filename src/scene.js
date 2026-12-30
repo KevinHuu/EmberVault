@@ -1,50 +1,128 @@
 Object.assign(sprites,{
- spider:['..r.........r..','.rs..rrrrr..sr.','rs..rddddd r..sr'.replace(' ',''),'r.rrddrrrddrr.r','.rrdkkssskkdrr.','rrrdkFkFkFkdrrr','r.rddkkkkkddr.r','r..rrwaaawrr..r','..rr..w.w..rr..','.r...........r.'],
- golem:['.....aaaaaa......','...aaddddddaa....','..addddggddddaa..','..dddagyygadddd..','.adddggggggdddd..','.ddkkkkkkkkkkdd..','.adkFFfkkfFFkda..','..adddddddddda...','aaaaagggggggaaaa.','addddddyydddddada','addaddgFFgdddaadd','dddaddgFFgdddaddd','addadddggddddaada','ddd.aaaaaaaaa.ddd','aa..ddd...ddd..aa','...aaaa...aaaa...'],
- mite:['...ggg...','..gdddg..','.gdkkkdg.','gdkyFykdg','.gdkkkdg.','..gdddg..','..a...a..'],
- wisp:['......c......','....ccm...c..','...cCmm..cm..','..cCmmmccml..','.cCmllllmml..','cCmlkkkkklml.','cmllkCkCklllc','lmllkkkkkllml','.llmmmmmmmll.','..llccllccl..','...l..l..l...'],
- imp:['a.............a','wa....rrr....aw','.warrsoosrraw..','..rorooooooro..','..rrsssssssrr..','..rkkkkkkkkkr..','..rkFfkkkfFkr..','...rrkwkwkrr...','..srroooooorrs.','.srrrooyyoorrrs','rro.rrgggrr.orr','so..rrrgrrr..os','....rr...rr....','...dd.....dd...'],
- healer:['......y......','.....gyg.....','...llgggll...','..lmmwYwmml..'.replace('Y','y'),'.lmmmwwmmmml.','.lmkkkkkkkml.','.lmkCkkkCkml.','..llkkkkkll..','...lggwggl...','..lllmwmlll..','.lllwwwwwlll.','.lmmlmwmmlml.','lllmmlwlmmlll','lmmllmmmllmml'],
  merc:['.....aaaaaa.....','...aaCCCCCCaa...','..aaccaaaaaaca..','.aaccdddddddda..','.adddddaaaddda..','.ggggggggggggg..','.adkkkkkkkkkkd..','..dkCCkkkkCCkd..','..ddkkkkkkkkdd..','...aaaddddaaa...','..cccllllllccc..','.ccdgddggddgdcc.','.dlldddggdddll..','..adddbbbddda...','...ddggggggdd...','...dddbbbddd....','...bbb..bbb.....','...ddd..ddd.....']
 });
-function gun(id,x,y,a=0,scale=1,c='#f1f6ff'){
- const {len:n,family,variant}=guns[id];id=family;
+// Artwork in a 30 x 20 frame. Each row describes a silhouette and its inlay.
+// Draw to a tiny cached canvas for crisp silhouettes at all game scales.
+const frames=[
+[
+'M5 6H19V10H12L10 16H6L8 10H5Z|M7 8H16 M9 12V14',
+'M3 8L6 5H12L14 7H24V10H14L12 13H9L6 17H2L5 11Z|M9 7L12 9L9 11L6 9Z M16 8H23',
+'M4 4L10 6H21V8L13 10L21 12V14H10L6 17H3L6 11Z|M6 7L11 10L7 13 M14 7H19 M14 13H19',
+'M4 6H9L12 3H21L24 6V13H14L10 11L8 17H3L6 10Z|M10 7H16L14 10H21 M21 5V11',
+'M3 7H10L14 5H17V7H26V9H16L12 12H10L9 16H5L6 10H3Z|M16 8H24 M8 8L12 8L10 10Z',
+'M5 4L11 6L14 2L15 7L24 9L15 12L13 16L11 12L6 18L7 10Z|M9 8L15 9L10 11Z M15 9H21',
+'M7 4L13 6H18L21 9L18 11H13L15 16H11L8 11H5Z|M9 7H16L18 9H10Z M8 10L5 14',
+'M1 9L7 3H14L16 6H25V12H13L11 15L9 12L5 18H1L5 11Z|M8 6L11 9L8 12 M15 8H23 M19 10H24'
+],[
+'M1 12L6 7H24L27 5V14L23 12H12L8 16V12Z|M8 9H24 M13 11V13H19V11',
+'M0 14L6 8H11L15 5H26V8H16V10H26V13H11L4 17Z|M9 10L12 8 M17 6H25 M17 12H25',
+'M3 5H13L17 2H22L26 6V14L22 17H16L13 13H8L5 17H2L6 10Z|M15 7L19 4L23 7L19 10Z M18 13H23',
+'M3 6H11L16 3L19 6V14L14 11H11L7 16H2L6 10Z|M6 8H17 M13 5V11 M16 6V12',
+'M0 12L8 7H12L15 8H29V10H18L15 13H9L2 16Z|M2 14L9 9H17 M20 9H28',
+'M2 7L7 4L11 7H16L22 2L20 8L27 10L20 12L22 17L15 12H10L6 16H3L6 10Z|M7 9H17L21 6 M17 10L21 14',
+'M0 8L7 6L12 8L19 5L22 2L25 6L22 9L26 13L14 11H8L5 15Z|M4 8L12 10L19 7 M21 6V10',
+'M1 5H8L11 7L14 4H25L29 7V14H19L15 17H9L10 12H4V15H1Z|M12 8H26 M14 11H24 M6 7V10'
+],[
+'M0 8H8L10 6H20V8H28V10H19L15 12L17 17H13L11 12H9L7 16H4L6 11H0Z|M9 9H18 M13 12L15 15',
+'M0 5H6L10 8H26V12H16V16H8L9 12H3V15H0Z|M4 8L10 10H23 M12 12V14',
+'M1 9L9 4H14L20 6H27V8H18L14 10L19 12H27V14H13L10 17H6L7 12Z|M5 9L12 7L16 10L12 12Z',
+'M3 7H8V3H15V6H21L24 9H27V11H17L13 15H9L8 11H3Z|M10 5H14 M9 8H19L15 11H11Z',
+'M0 14L4 7H9L12 5H19L17 8H29V10H16L11 13H8L5 17Z|M5 10L13 7H16 M18 9H28',
+'M1 5L9 8L13 4L16 7L20 3L21 8L28 10L20 12L18 16L15 12H10L6 16Z|M6 9L14 10L19 7 M13 10L17 13',
+'M0 11L5 6H18L24 9H28V11H20L14 15H11L13 11H8L4 14Z|M6 8H16L19 10H10 M3 11L5 9',
+'M0 6L6 8H11L14 2L17 6L21 4L23 8H28V11H18L15 17H11L12 12H7L4 16H1L3 11Z|M8 10H22 M14 10L15 6 M18 8L20 6'
+],[
+'M0 6H6L8 8H23V6H27V13H17V17H9V12H6L4 15H1Z|M8 10H23 M11 13H15 M19 7V11',
+'M1 8H9V3H18L20 6H28V13H21L17 18H8L10 12H1Z|M11 5H16V8H11Z M15 10H26 M13 13V16',
+'M2 5L9 7L14 3H26V7H17V9H29V12H17V14H26V17H13L8 13H3Z|M10 9L14 6L16 10L13 14Z M18 10H27',
+'M2 7H9L11 2H18L21 6H26V12H19L16 17H8L6 13H2Z|M10 8L13 5L17 7V11L13 14L10 12Z M19 9H24',
+'M0 9H6L9 5H19V8H29V10H19L24 18H21L16 12L12 18H9L13 11H4L0 14Z|M8 9H17 M11 6H15',
+'M1 12L5 6H9L12 4H23L27 8V13H21L19 16L15 13L11 18L9 13Z|M7 9H24 M14 6L15 11 M18 6L19 11 M22 6L23 11',
+'M0 6H9V4H17V7H28V10H16L14 14L9 16L5 13V17H1V11Z|M6 9H24 M7 11L10 14L13 12 M10 6H15',
+'M1 3L8 6H12L17 1L20 6L28 4L25 9L29 12L20 13L17 18L11 12H8L4 17L5 11H1Z|M9 8L17 10L23 7 M14 6L17 5L18 8'
+],[
+'M3 6H17V8H21V11H14L16 17H12L9 11H3Z|M7 8H16 M12 12L14 15',
+'M1 8L6 4H15L19 8L23 10L15 11L12 15L13 18L8 17L7 13L10 9Z|M6 7H13L16 9 M11 12L10 15',
+'M1 7H6L10 3L14 7H21V11H13L9 17L6 12H1Z|M3 9H18 M9 7V12',
+'M4 5H13L15 3L19 6V12L16 15H11L8 18H5L7 11H4Z|M10 7H15V12H10Z M12 9H18',
+'M0 4L10 8H16L24 6L21 10L13 12L8 17L9 11H4Z|M6 8L12 10L19 8',
+'M2 9L7 4L12 6H20V12H17L15 17H11V12H8L4 15Z|M6 9H18 M13 7V14',
+'M2 6L12 3L10 7H22L18 10H13L8 17L9 11H4Z|M4 7L9 5L8 9H17',
+'M2 7L8 4L13 7L16 3L19 6L22 9L19 13L14 12L12 16L8 13L4 16L6 10Z|M10 9L16 6L19 9L16 12Z'
+],[
+'M0 8H8V6H17V8H30V10H19L15 12H9L5 15H1Z|M6 5H17 M11 5V9 M19 9H28',
+'M0 5H6L10 8H22V6H29V12H17L14 16H9L10 12H4L1 14Z|M8 10H26 M12 4H18V7H12Z',
+'M0 10L6 6H12L17 4H29V7L16 8L12 10L18 11H29V13H15L10 16H6L7 12Z|M6 9L12 7 M15 6H26 M17 12H24',
+'M0 15L8 6H11L15 8L22 7H30V10H14L10 13L6 11Z|M5 11L10 8L13 9 M18 9H27 M8 4H14',
+'M0 7L9 8L15 3L22 4L17 8H30V10H14L11 15L9 11H2Z|M5 9H16 M11 7L17 5 M24 7V11',
+'M1 10L6 5H15L18 8H25L29 5L28 10L24 12H14L11 16L7 11Z|M7 8H15 M10 4H17 M19 10H24',
+'M0 6H5L9 9L17 5L19 8H27V11H15L12 17H8V12H2Z|M6 10H23 M10 14L13 11 M10 5H14',
+'M0 4L7 8L14 6L18 1L20 7L29 8V11L19 12L14 16L12 11H9L6 16H2L4 11Z|M6 10H18L21 9 M12 7L16 5 M24 6V13'
+],[
+'M4 1Q16 2 17 10Q16 18 4 19L11 14L13 10L11 6Z|M7 2L2 4M10 4L6 6M7 18L2 16M10 16L6 14',
+'M3 1H12L15 6L19 10L15 14L12 19H3L9 15L12 10L9 5Z|M10 3L15 10L10 17M14 8H19',
+'M4 1L12 3L16 6L14 10L16 14L12 17L4 19L9 13L11 10L9 7Z|M6 4L14 7L18 4M6 16L14 13L18 16',
+'M9 0L8 4L16 2L14 6L19 7L15 10L19 13L14 14L16 18L8 16L9 20L4 16L11 10L4 4Z|M9 5L14 10L9 15',
+'M2 0L12 3L17 10L12 17L2 20L10 15L14 10L10 5Z|M5 2L11 4L16 10L11 16L5 18',
+'M4 1L10 2L12 6L18 7L14 10L18 13L12 14L10 18L4 19L8 15L9 10L8 5Z|M7 4L11 8L16 5M7 16L11 12L16 15',
+'M5 4Q19 0 17 10Q19 20 5 16L11 14L13 10L11 6Z|M9 4Q20 10 9 16',
+'M2 1L10 2L17 0L14 4L20 7L17 10L20 13L14 16L17 20L10 18L2 19L10 13L12 10L10 7Z|M6 3L14 6L15 10L14 14L6 17'
+],[
+'M0 12L6 8H15L9 2L16 4L22 10L16 16L9 18L15 12H10L7 16H3Z|M3 11H20 M12 4L18 8M12 16L18 12',
+'M0 6L10 8H15L12 1H18L23 8H27V12H22L18 19H12L15 12H6L2 15Z|M8 10H25M16 3L19 8M16 17L19 12',
+'M2 7H13L8 1L17 4L22 1L19 7L24 10L19 13L22 19L17 16L8 19L13 13H3Z|M7 8H21M7 12H21M11 10L6 4M11 10L6 16',
+'M2 14L9 8H18L11 1L22 6L19 10L22 14L11 19L16 12L10 11Z|M9 10L18 9M15 5L19 7M15 15L19 13',
+'M1 9H12L17 5L15 1L23 5L20 10L23 15L15 19L17 15L12 11H1Z|M7 6H14M10 4V8 M10 10H24',
+'M1 6L12 8L10 2L15 5L18 0L20 6L25 5L21 10L25 15L20 14L18 20L15 15L10 18L12 12L4 15Z|M9 10H21M14 5L18 10L14 15',
+'M0 11L9 6H16L13 3L21 5V15L13 17L16 13H12L9 18H4L6 12Z|M5 10H18M10 7V14M13 7V12',
+'M1 13L4 7L12 9L6 1L15 5L21 2L18 7L25 10L18 13L21 18L15 15L6 19L12 11Z|M5 9L20 10M12 4L17 8M12 16L17 12'
+],[
+'M0 8H7L10 4H18L21 6H28V8H16V12H28V14H14L10 18H5L8 12H0Z|M10 9H25M10 11H23M14 5V13',
+'M1 10L6 6L12 7L19 1L26 5L21 10L26 15L19 19L12 13L6 14Z|M9 10L20 5L17 10L20 15ZM18 10H28',
+'M0 14L5 6H14L16 2L21 5L17 9L23 7L27 4L30 9L25 13L22 10L15 14L11 10Z|M5 9H15L18 5M14 10L25 8L27 10',
+'M0 5H6L12 7L16 2L24 3L28 10L24 17L16 18L12 13L3 15Z|M15 10L19 5L23 6L25 10L22 14L19 15Z M10 10H29'
+],[
+'M3 5L11 6L15 2H20L24 6H28V8H23V12H28V14H21L18 17H13L10 13L6 18H3L6 10Z|M10 8H21M10 12H21M14 5V15M18 5V15',
+'M0 11L7 7H12Q17 -4 25 4L29 10L25 16Q17 24 12 13H5Z|M15 10A5 5 0 1 1 25 10A5 5 0 1 1 15 10M17 10H23',
+'M2 7H10L12 3H19L21 8H28V13H18L14 18H8L9 12H2Z|M6 9H25M14 6V15 M19 8L16 12 M23 5V14',
+'M2 4L12 7L18 4L24 1L21 7L29 10L21 13L24 19L18 16L12 13L4 17L7 10Z|M6 7L12 10L16 6L18 14L21 10H26'
+]];
+const armoryArt=new Map();
+function gun(id,x,y,a=0,scale=1,c='#f1f6ff',tension=0){
+ const {family:f,variant:v}=guns[id],key=id+':'+c;
+ if(!armoryArt.has(key)){
+  const tile=document.createElement('canvas');tile.width=34;tile.height=24;
+  const h=tile.getContext('2d'),[form,inlay]=frames[f][v].split('|').map(path=>new Path2D(path));
+  h.translate(2,2);h.lineJoin='round';h.lineWidth=2.4;h.strokeStyle='#04091a';
+  h.stroke(form);
+  const shade=h.createLinearGradient(0,3,0,16);
+  const tone=['#ffba77','#fb7346','#92d6cb','#c89cf3','#6fd2ff','#c8d1ec','#f7b959','#cc9876','#fc79b5','#53e5ed'][f];
+  shade.addColorStop(0,'#fff6cd');shade.addColorStop(.34,tone);shade.addColorStop(.58,'#30405e');shade.addColorStop(1,finishColors[v]);
+  h.fillStyle=shade;h.fill(form);
+  h.strokeStyle='#0b1326';h.lineWidth=2.6;h.stroke(inlay);
+  h.strokeStyle=c;h.lineWidth=1.2;h.stroke(inlay);
+  if(f===6||f===7){
+   const bow=f===6,tip=bow?[4,3,4,9,2,4,5,2][v]:[9,12,8,11,15,10,13,6][v];
+   const top=bow&&v===6?4:f===7&&v===6?3:1;
+   h.beginPath();h.moveTo(tip,top);h.lineTo(bow?1:6,10);h.lineTo(tip,20-top);
+   h.strokeStyle='#d8efff';h.lineWidth=.85;h.stroke();
+   h.fillStyle='#f2dbad';h.fillRect(bow?1:6,10,21,1);h.fillStyle=c;h.fillRect(bow?21:26,9,3,3)
+  }
+  armoryArt.set(key,tile)
+ }
  g.save();g.translate(round(x),round(y));g.rotate(a);g.scale(scale,cos(a)<0?-scale:scale);
- if(id>=6){
- const bow=id===6;
- for(let v of [-1,1])for(let j=0;j<=(bow?11:8);j++){
- let z=(bow?9:12)-Math.floor(j*j/(bow?15:9));
- box(z-1,j*v-1,4,3,'#09101f');box(z,j*v,2,1,j%5===0?c:'#e19046');
- box(-2+Math.floor(j*(bow?.38:.9)),v*j,1,1,'#fff1c2')
+ g.imageSmoothingEnabled=false;g.drawImage(armoryArt.get(key),-11,-12);
+ if(f===6&&tension){
+  g.strokeStyle='#fff5c7';g.lineWidth=1;g.beginPath();g.moveTo(-2,-8);
+  g.lineTo(-4-8*tension,0);g.lineTo(-2,8);g.stroke();
+  box(-5-tension*8,0,19,1,'#fdde8c');box(13-tension*8,-1,3,3,'#fff')
  }
- if(!bow){box(-4,-2,19,5,'#0e1222');box(-3,0,17,2,'#ab6039');box(0,2,3,4,'#543442');box(3,0,5,1,c)}
- box(-3,-1,18,1,c);box(-3,-2,3,3,c);box(12,-2,3,3,'#ffffdc');box(15,-1,2,1,'#fff1ac')
- }else{
- box(-4,-3,n+5,7,'#080b18');box(-2,1,5,6,'#090d1e');box(-1,2,3,4,'#9c5635');
- box(0,-2,n,5,'#555672');box(1,-2,n-2,1,'#c5cddd');box(0,1,n,2,'#302d46');
- box(1,-2,2,5,'#c6873f');box(4,-1,n-7,2,c);box(n-3,-3,3,7,'#cf7934');box(n-3,-3,3,2,'#ffdc77');
- if(id===1){box(5,2,n-9,3,'#0e1327');box(5,2,n-10,2,'#b66038');box(n-4,-4,3,9,'#fc8a41')}
- if(id===2||id===5){box(3,-5,id===5?10:6,3,'#0e1327');box(4,-4,id===5?8:4,1,c);box(5,2,4,4,'#44355d');if(id===5){box(13,-2,8,5,'#101728');box(12,-1,11,2,'#babed5')}}
- if(id===3){box(3,-5,8,3,'#0d1325');box(4,-4,6,1,c);box(5,2,7,5,'#151d2b');box(6,3,5,3,'#a86a37');for(let j=12;j<=16;j+=2)box(j,-2,1,5,'#272944')}
- if(id===4){box(-6,-2,4,2,'#bd8e50');box(4,2,3,6,'#121d30');box(4,6,3,1,c)}
- }
- if(variant){
- const accent=finishColors[variant];
- for(let j=0;j<3;j++)if(variant&(1<<j)){
- if(id<6){box(3+j*3,-3,2,6,accent);box(3+j*3,-3,2,1,'#fff4ce')}
- else for(let dir of [-1,1])box(7-j,dir*(j*2+3)-1,3,2,accent)
- }
- if(variant>=4&&id<6){box(-6,-3,6,4,accent);box(-6,-2,4,1,'#111c2c')}
- }
+ if(f===7&&tension)box(9-tension*13,-1,4,3,'#ffd56b');
  g.restore()
 }
 Object.assign(sprites,{
  hunter:['.............y...','...........yyg...','.........yygg....','......ggggg......','....ggyygggg.....','...ggbbbbbggg....','..ggbkkkkkkbgg...','.ggbkFkkkFkbbgg..','ggbbkykkkykbbggg.','.ggbbbkkkbbbggg..','..rrggyygggrrr...','.rrbbbbgbbbbrrr..','rrbbbbgggbbbbrrr.','rrbbdbgfgbdbbrrr.','rbbbdbgggbdbbbbr.','rbbddbbbbbddbbbr.','rbddd.....dddbbr.','...bbb...bbb.....','...ddd...ddd.....'],
  medic:['....wwwwwww....','..wwwwrswwwww..','.wwwrrrsrrrwww.','.wwwwwrswwwwww.','wwwwwwrswwwwwww','aaaaaaaaaaaaaaa','.abkkkkkkkkkba.','.abkCCkkkCCkba.','.abkkkkkkkkkba.','..awwwwwwwwwa..','..llwwwwwwwll..','.awllmmmmmllwa.','awwwwllgllwwwwa','aadwwwwgwwwwdaa','dddwwwwgwwwwddd','...awwwawwwa...','..laaawwaaall..','...ddd...ddd...','...aaa...aaa...'],
- venom:['....mmm....','..mmlmlmm..','.mlmmlmmlm.','lllmmlmmlll','....lll....','...mmgmm...','..mmlklmm..','.mlkkFkkml.','mlkkFFFkklm','lmlkkFkkmlm','llmmlllmmll','.llmmmmmll.','..lllllll..'],
- frost:['c.....c.....c','Cc...cCc...cC','.Cc.cCCCc.cC.','.cCCCCCCCCCc.','..ccccccccc..','.acckkkkkcca.','.cckCCkCCkcc.','..ackkkkkca..','...aacccaa...','..acccwccca..','.acaawwwaaca.','acaaacwcaaaca','caaccacaccaac','c..aa...aa..c'],
- marksman:['.......r.......','.....rrsrr.....','...rrssssrrr...','..rssrrsrrrsr..','.rrkkkffkkkrrr.','.rkkkfFFfkkkrr.','.rrkkkffkkkrrr.','..rrkkkkkkkrr..','..ddrrrsrrrdd..','.rdddgdddgdddr.','rrdddgdddgdddrr','..bbgggggggbb..','..dbbdddddbbd..','...ddd...ddd...'],
- summoner:['a.....u.....a','aw...uFu...wa','.awppuuuppwa.','..wwpppppww..','..pukkkkkup..','..pkFfpfFkp..','..ppkkkkkpp..','..uwwpppwwu..','.upupwwwpupu.','upupupgpupupu','pupupgggpupup','pupuugfguupup','pupppgggpppup','pupupuupupupp','p.ppp...ppp.p']
 });
 function mercSprite(x,y,id,a){
  sprite(['merc','hunter','medic'][id],x,y,cos(a)<0)
@@ -133,7 +211,7 @@ function road(d){
  let w=Math.min(12,length+(horiz?14:0)-i);box(i,-26,w,52,T[2]);box(i,-26,1,52,T[0]);box(i,-10,w,1,T[1]);box(i,9,w,1,T[1]);
  for(let v of [-1,1]){masonry(i,v*30-4,w,8,3);box(i,v*25,w,1,T[6])}
  }
- const color=toBoss(d)?'#ffca51':link?'#79ffce':'#97b4e8';
+ const color=toBoss(d)?'#ffca51':here.guide===d.to?'#85ff95':link?'#62ceef':'#97b4e8';
  for(let i of [-4,-12,20,32]){
  for(let v=-6;v<=6;v++)box(i-Math.abs(v),v,3,1,color)
  }
@@ -176,12 +254,12 @@ function terrain(){
  if(cleared){
  if(stage!==12&&!inHall())for(let d of here.doors){
  const x=clamp(d.x===1?674:d.x===-1?46:412,camX+34,camX+446),y=clamp(d.y===1?357:d.y===-1?77:178,camY+42,camY+250);
- const txt=bossLocked(d)?'首领房 · 还差'+(11-progress())+'室':toBoss(d)?(d.to===bossRoom?'⚠ 首领房':'前往首领房'):rooms[d.to].seen?'返回 '+rooms[d.to].title:'迷雾通道';
+ const txt=bossLocked(d)?'首领房 · 还差'+(11-progress())+'室':toBoss(d)?(d.to===bossRoom?'⚠ 首领房':'前往首领房'):here.guide===d.to?(rooms[d.to].seen?'捷径 · 前行':'推荐路线'):rooms[d.to].seen?'返回 '+rooms[d.to].title:'支路';
  if(!rooms[d.to].seen)for(let i=0;i<15;i++){
  let xx=d.x?360+d.x*(352+6*sin(age+i)):336+i*3,yy=d.y?(d.y<0?56:376)+5*sin(age+i):190+i*3;
  glow(xx,yy,13,'#91adc947')
  }
- const tint=bossLocked(d)?'#ff8676':toBoss(d)?'#ffcf60':rooms[d.to].seen?'#acc4ea':'#90ffca';
+ const tint=bossLocked(d)?'#ff8676':toBoss(d)?'#ffcf60':here.guide===d.to?'#85ff95':rooms[d.to].seen?'#acc4ea':'#62ceef';
  box(x-34,y-6,68,12,'#05132be6');label(txt,x-camX,y-camY,7,tint);
  let ex=clamp(360+d.x*346,camX+9,camX+471),ey=clamp(215+d.y*156,camY+36,camY+261);
  if(d.x&&ex!==360+d.x*346||d.y&&ey!==215+d.y*156){

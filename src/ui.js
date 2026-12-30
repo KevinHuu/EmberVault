@@ -20,8 +20,9 @@ function drawHero(){
  for(let s of [-1,1]){box(s*4-3,4+run*s*2,6,6,'#0b1022');box(s*4-2,5+run*s*2,4,3,'#79433a')}
  sprite('hero',0,6-Math.abs(run)*2-(sin(age*4)>0?1:0),f<0);
  let s=p.weapon,w=guns[s.id],ink=inks[s.q],kick=s.cd>w.delay/p.rate-.065?2:0;
- if(roll<=0){gun(s.id,cos(a)*(6-kick)+f*8*Math.max(0,-sin(a)),sin(a)*(6-kick)+2,a,1,ink);if(kick){let mx=cos(a)*(5+w.len)+f*8*Math.max(0,-sin(a)),my=sin(a)*(5+w.len)+2;glow(mx,my,12,ink+'c0');box(mx-2,my-2,5,5,'#fffdc8')}}
+ if(roll<=0){gun(s.id,cos(a)*(6-kick)+f*8*Math.max(0,-sin(a)),sin(a)*(6-kick)+2,a,1,ink,w.family===6?p.draw:w.family===7?clamp(s.cd/w.delay,0,1):0);if(kick){let mx=cos(a)*(5+w.len)+f*8*Math.max(0,-sin(a)),my=sin(a)*(5+w.len)+2;glow(mx,my,12,ink+'c0');box(mx-2,my-2,5,5,'#fffdc8')}}
  g.restore();g.globalAlpha=1;
+ if(p.draw>0){box(x-10,y+13,20,3,'#080e21');box(x-9,y+14,18*p.draw,1,'#84ffac')}
  if(s.load>0){box(x-9,y+13,18,3,'#050d1d');box(x-8,y+14,16*(1-s.load/(w.reload*p.reload)),1,'#ffc153')}
 }
 function drawMob(m){
@@ -48,7 +49,7 @@ function drawMob(m){
 function draw(){
  hud.clearRect(0,0,960,540);g=ctx;g.save();
  if(shake>0)g.translate(ri(-round(shake),round(shake)),ri(-round(shake),round(shake)));
- g.translate(-camX,-camY);terrain();drawSkills();
+ g.translate(-camX,-camY);terrain();drawFields();drawSkills();
  for(const m of mobs)if(m.pursuit)drawPursuit(m);
  glow(p.x,p.y,48,'#ffb34a1c');
  for(let b of blocks)glow(b.x+12,b.y+14,14,T[7]+'33');
@@ -66,6 +67,11 @@ function draw(){
  }
  for(let m of mobs)if(m.tell>0&&(m.type==='knight'||m.type==='hound'||m.type==='jackal'||m.type==='lancer'))for(let i=10;i<112;i+=5)box(m.x+i*cos(m.a),m.y+i*sin(m.a),3,3,'#ff764e');
  for(let o of [...mobs,p].sort((a,b)=>a.y-b.y)){if(o===p){if(p.hp>0)drawHero()}else drawMob(o)}
+ if(aimAngle!==null){
+  g.save();g.translate(p.x,p.y);g.rotate(aimAngle);
+  for(let j=24;j<100;j+=8)box(j,-.5,4,1,'#ffcf7ccc');
+  box(98,-3,1,7,'#ffe7b2');g.restore()
+ }
  if(lock&&lock.hp>0&&!cleared){
  const r=lock.r+5,x=round(lock.x),y=round(lock.y)-2;
  for(let f of [-1,1])for(let h of [-1,1]){
@@ -79,7 +85,9 @@ function draw(){
  for(let b of shots){
  let {x,y,r,c}=b;glow(x,y,r*3.5,c+'88');
  if(b.direct&&b.r>3)ellipse(x,y,b.r,b.r,b.c);
- if(guns[b.id]?.family>=6){
+ if(b.mod?.pulse){
+  ellipse(x,y,5,5,'#5efaff70');box(x-3,y-1,7,2,b.c);box(x-1,y-3,2,7,'#fff')
+ }else if([6,7].includes(guns[b.id]?.family)){
  g.save();g.translate(round(x),round(y));g.rotate(Math.atan2(b.dy,b.dx));box(-9,-1,10,2,'#86522f');box(-9,0,10,1,c);box(-1,-2,3,4,c);box(2,-1,2,2,'#fffbea');g.restore()
  }else if(b.bad&&chapter>1){
   g.save();g.translate(round(x),round(y));
@@ -116,7 +124,7 @@ function draw(){
  gun(s.id,118,14,-.22,w.family===6?.92:1.12,inks[s.q]);
 
  label(w.name,150,9,8,inks[s.q],'left');
- const ammoText=active(3)?'∞ 无限':s.load>0?(w.family===6?'拉弓中':'装填中'):s.n+' / '+capacity(w);
+ const ammoText=active(3)?'∞ 无限':s.load>0?(w.family===6?'搭箭中':w.family===7?'上弦中':'装填中'):p.draw?'蓄力 '+round(p.draw*100)+'%':w.family===7&&s.cd>0?'上弦中':s.n+' / '+capacity(w);
  label(ammoText,150,20,7,inks[s.q],'left');
  box(201,6,1,16,'#30405a');label(here.title,240,9,8);label(lab?(lab.safe?'无敌测试':'实战测试'):!room?'整备区':stage+'  /  12',240,20,7,'#89e6ed');
  box(277,6,1,16,'#30405a');if(!lab){mini();
@@ -152,7 +160,7 @@ function sfx(k){
 }
 
 function resetInput(){
- firePointer=null;fireTap=false;
+ resetTrigger();
  lock=null;aimHint='';
  keys={};left.active=false;left.x=left.y=0;left.pointer=null;
  for(let i of document.querySelectorAll('.stick i'))i.style.transform=''
@@ -170,8 +178,8 @@ function show(state,content=''){
 }
 function btn(id,txt,gold=true){return '<button class="pixel '+(gold?'gold':'')+'" id="'+id+'">'+txt+'</button>'}
 function guide(){
- show('guide','<h1>操作指南</h1><p>首关默认翻滚，每关解锁一个技能。按空格或点击右下角释放。<br>绿色箭头进入迷雾，蓝色箭头返回已探索的房间。</p><div class="guide">'+
- (touch?'<kbd>方向摇杆</kbd>移动，按住开火可试枪<kbd>右下角</kbd>释放装备的技能<kbd>靠近互动</kbd>使用宝箱、祭坛或招募点<kbd>小地图</kbd>点按查看已探索区域':'<kbd>WASD / 方向键</kbd>移动，C 看板，G 自动开火<kbd>空格 / K</kbd>释放技能<kbd>J / R</kbd>按住开火 / 装填<kbd>E</kbd>与附近设施互动<kbd>M / P / F</kbd>地图 / 暂停 / 全屏')+
+ show('guide','<h1>操作指南</h1><p>首关默认翻滚，每关解锁一个技能。按空格或点击右下角释放。<br>跟绿箭头可少走回头路。清场后打开地图，点已探索的房间可直达。</p><div class="guide">'+
+ (touch?'<kbd>方向摇杆</kbd>移动，右摇杆定向射击，弓可蓄力<kbd>右下角</kbd>释放装备的技能<kbd>靠近互动</kbd>使用宝箱、祭坛或招募点<kbd>小地图</kbd>点按查看已探索区域':'<kbd>WASD / 方向键</kbd>移动，C 看板，G 自动开火<kbd>空格 / K</kbd>释放技能<kbd>J / R</kbd>按住开火 / 装填<kbd>E</kbd>与附近设施互动<kbd>M / P / F</kbd>地图 / 暂停 / 全屏')+
  '</div><p>每图 0～2 个武器箱。清空 11 室后沿金色箭头挑战首领。<br>第 4、8、11 室有精英。首领必掉金色宝箱。<br>祭坛随机三选一，换枪保留天赋，武器品质与词条固定。<br>阵亡、退出或刷新后，从第一关重新开始。<br>击杀有 0.8% 概率掉落红心，靠近回复 1 点生命。</p>'+btn('back','返回大厅'));
  $('#back').onclick=()=>show('menu')
 }

@@ -24,7 +24,7 @@ let eliteDeck=[];
 function spawnElite(id,x,y,strong=false){
  const elite=elites[id],mult=strong?18:10;
  const base=round(49*roomHealth());
- const max=base*mult;
+ const max=round(base*mult*challenge()[1]);
  const m={x,y,elite,type:elite.type,profile:profile(elite.affinities.slice(0,strong?3:2)),strong,
    max,hp:max,killScore:base*3*(strong?10:5),r:strong?14:12,
    speed:elite.speed*(strong?1.25:1.15),cd:strong?.55:.75,t:0,phase:0,rank:0,tell:0,
@@ -175,6 +175,34 @@ function eliteAI(m,dt){
  if(!m.buried&&!(m.lift>3&&m.tell>0)&&dist(m,p)<m.r+p.r)hurt();
  if(ally&&dist(m,ally)<m.r+ally.r)woundAlly()
 }
+// Oversized silhouettes stay behind the body so attack tells remain visible.
+function regalia(id,t){
+ const beat=round(2*sin(t*5)),gold='#ffd474',ice='#b0fcff',rose='#ff7085';
+ for(const s of [-1,1]){
+  g.save();g.scale(s,1);
+  switch(id){
+   case 0: // plated pauldrons
+    box(5,-6,8,7,'#1b233a');box(6,-6,6,4,'#68799a');box(7,-7,5,2,gold);break;
+   case 1: // single cleaver
+    if(s===1){g.rotate(-.32+beat*.06);box(11,-13,2,22,'#9e5941');box(10,-14,9,10,'#a53b26');box(17,-15,3,12,'#ffac37');box(19,-14,1,9,'#ffefac')}break;
+   case 2:
+    for(let k=0;k<3;k++)box(10+beat+k,-7+k*6,3,4,k===1?'#fae9f9':'#d7a9ff');break;
+   case 3:box(9,3,6,2,ice);box(14,4,2,4+beat,'#40bed8');break;
+   case 4:for(let i=0;i<3;i++){g.rotate(PI/3+t*.11);box(7,-1,6,2,ice)}break;
+   case 5:box(5+beat,-6,6,2,'#2d739e');box(8+beat,-8,3,2,ice);break;
+   case 6:for(let i=0;i<3;i++)box(6+i*3,6+i+beat,3,2,'#ffc445');break;
+   case 7:for(let i=0;i<8;i++){g.rotate(PI/8);box(12,-1,3+(i%2?beat:4),2,gold)}break;
+   case 8:box(7,-8,5,2,'#2ff2c1');box(11,-10,1,3,gold);break;
+   case 9:ellipse(12,6,5,3,'#c33c84');box(11,7,3,5,'#ffe0ab');box(12,4,2,1,'#ffbc62');break;
+   case 10:for(let i=0;i<11;i++)box(4+i,6+sin(i*.58+t*4)*3,3,2,'#8ad556');break;
+   case 11:ellipse(10+beat,-3,5,8,'#934e9d');ellipse(11+beat,-4,3,5,'#ffa2d6');break;
+   case 12:for(let i=0;i<5;i++)box(9+i,-6+i*4+beat,3,3,i%2?'#9b78c3':gold);break;
+   case 13:for(let i=0;i<5;i++){g.rotate(PI/5);box(9,-2,5,4,'#aa7051');box(13,-2,2,4,gold)}break;
+   case 14:for(let i=0;i<13;i++)box(8+i*.5,7-i*1.5+beat,3,3,i===12?rose:'#824ade');break
+  }
+  g.restore()
+ }
+}
 function drawElite(m){
  const {x,y,r,elite,t}=m,id=elite.id,c=eliteColor(m);
  if(m.enraged){
@@ -206,6 +234,7 @@ function drawElite(m){
  if(!m.buried){
   g.save();g.translate(x,y+sin(t*4)*2-(m.tell>0?m.lift||0:0));
   if(id===13)g.rotate(t*(m.rush>0?9:2));
+  regalia(id,t);
   sprite(m.type,0,10,x>p.x,m.hit>0,m.strong?1.8:1.5);
   if(id===0&&!(m.stun>0)){
    g.rotate(m.facing);box(11,-12,5,24,'#96a6c4');box(12,-9,2,18,'#435068')
@@ -231,6 +260,6 @@ function drawEliteWarning(){
  box(camX+135,camY+71,210,64,'#060e20f2');
  box(camX+135,camY+71,210,2,eliteColor(target));
  label((strong?'强化精英 · ':'精英 · ')+e.name+'　'+Math.ceil(waveTimer)+' 秒',240,85,10,eliteColor(target));
- label(profileText(target.profile)+'　·　'+(strong?'金色宝箱':'紫色宝箱'),240,104,8);
+ label(profileText(target.profile)+'　·　'+'蓝至金色宝箱',240,104,8);
  label(e.hint,240,120,8,'#85eef3')
 }

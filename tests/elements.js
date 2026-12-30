@@ -4,9 +4,9 @@
  const trial=(target,overrides={})=>applyPractice({target,gun:0,grade:0,skill:0,
   talents:[],safe:true,fast:false,strong:false,still:false,...overrides});
  try{
-  check(new Set(guns.map(w=>w.trait)).size===64,'64 traits');
+  check(new Set(guns.map(w=>w.trait)).size===72,'64 traits');
   check(Object.keys(tunedDamage).length===10,'balance');
-  for(const w of guns)if(tunedDamage[w.name])check(w.dmg===tunedDamage[w.name],w.name);
+  for(const w of guns)if(tunedDamage[w.name])check(w.dmg===(w.family===6?round(tunedDamage[w.name]*.7):tunedDamage[w.name]),w.name);
   for(const e of elites){
    trial('e'+e.id,{strong:true});
    const m=mobs[0];
@@ -70,7 +70,7 @@
    const m=spawnElite(1,500,215,strong);
    Math.random=()=>.001;
    damage(m,{id:-1,c:'#fff',dmg:m.hp});
-   check(here.items.length===3&&here.items.some(o=>o.kind==='chest'&&o.q===(strong?4:3))&&here.items.every(o=>(o.weapon?.q??o.q)>=1),'loot');
+   check(here.items.length===3&&here.items.some(o=>o.kind==='chest'&&o.q===2)&&here.items.every(o=>(o.weapon?.q??o.q)>=1),'loot');
    check(here.hearts.length===1,'heart');
    Math.random=random
   }

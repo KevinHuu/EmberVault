@@ -51,7 +51,7 @@
    const angles=roll=>{
     Math.random=()=>roll;p.weapon=ammo(i);fire();
     check(shots.every(b=>Math.abs(Math.hypot(b.dx,b.dy)-w.spd)<1e-6),'speed '+w.name);
-    return shots.map(b=>Math.atan2(b.dy,b.dx))
+    return shots.map(b=>Math.atan2(b.dy,b.dx)+(b.dx<0&&b.dy<0?TAU:0))
    };
    const left=angles(.25),center=angles(.5),right=angles(.75);
    const limit=deviationDegrees[w.family]*PI/180;

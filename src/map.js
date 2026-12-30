@@ -36,39 +36,60 @@ function progress(){return rooms.filter(o=>o.id&&o.done).length}
 function ammo(id,q=0){return {id,q,n:capacity(guns[id]),cd:0,load:0}}
 function powerOf(s){return round(guns[s.id].dmg*(1+s.q*.24)*p.power)}
 function shuffle(a){a=[...a];for(let j=a.length-1;j>0;j--){let k=ri(0,j);[a[k],a[j]]=[a[j],a[k]]}return a}
-function makeMap(){
- // Grow a rooted tree. Only a previously reached room may lead to a new tile.
- let plan;
- do{
- plan=[{col:chapter%2?0:3,row:chapter%3?3:0,parent:-1,depth:0,n:0}];
- while(plan.length<13){
- let edges=[];
- plan.forEach((o,i)=>{
- if(o.n>=(i?2:1))return;
- for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]){
- let col=o.col+dx,row=o.row+dy;
- if(col<0||row<0||col>3||row>3||plan.some(t=>t.col===col&&t.row===row))continue;
- edges.push({col,row,parent:i,depth:o.depth+1,n:0})
- }
+// Each hexadecimal digit is a tile in the 4×4 atlas. Consecutive tiles form
+// a complete walk. Adjacent interior rooms also open onto one another.
+const trails=[
+ ['c840156237bfe','c84512376abfe'],
+ ['c84012659abfe','c89defba65123'],
+ ['c8401237ba956','c89ab73210456'],
+ ['c840159ab7623','c89dea6540123'],
+ ['c8401237659ab','c89ab76540123']
+];
+const routeNames=['','折线回廊','双轨船坞','环日神道','交织根网','内旋星轨'];
+function connectRooms(){
+ const sym=ri(0,7);
+ rooms=Array.from(pick(trails[chapter-1]),(tile,id)=>{
+  const n=parseInt(tile,16);
+  let col=n%4,row=n>>2;
+  if(sym&1)col=3-col;
+  if(sym&2)row=3-row;
+  return sym&4?buildRoom(row,col,id):buildRoom(col,row,id)
  });
- if(!edges.length)break;
- const edge=pick(edges);plan[edge.parent].n++;plan.push(edge)
+ for(const a of rooms)for(const b of rooms){
+  if(b.id<=a.id||((!a.id||b.id===bossRoom)&&b.id!==a.id+1))continue;
+  const x=b.col-a.col,y=b.row-a.row;
+  if(Math.abs(x)+Math.abs(y)!==1)continue;
+  a.doors.push({to:b.id,x,y});b.doors.push({to:a.id,x:-x,y:-y})
  }
- }while(plan.length!==13||!plan.some(t=>t.n===2));
- // Number by depth so room 12 is always a farthest leaf. Keep the original edges.
- const ordered=[...plan].sort((a,b)=>a.depth-b.depth);
- rooms=ordered.map(({col,row},id)=>buildRoom(col,row,id));
- for(const [i,t] of ordered.entries()){
- if(i===0)continue;
- const child=rooms[i],parent=rooms[ordered.indexOf(plan[t.parent])],x=child.col-parent.col,y=child.row-parent.row;
- parent.doors.push({to:i,x,y});child.doors.push({to:parent.id,x:-x,y:-y})
+ // Reverse breadth-first search also works when corridors form cycles.
+ const queue=[rooms[bossRoom]];
+ queue[0].bossExit=null;
+ for(const o of queue)for(const d of o.doors){
+  const next=rooms[d.to];
+  if(next.bossExit!==undefined)continue;
+  next.bossExit=o.id;queue.push(next)
  }
- // The tree has exactly one path from every room to the sealed entrance.
- function markPath(id,from){
-  rooms[id].bossExit=from;
-  for(const d of rooms[id].doors)if(d.to!==from)markPath(d.to,id)
+}
+// Replan only on entry. Search (position, explored rooms) to minimize the
+// total number of doors to the boss, even after taking a shortcut.
+function nextDoor(){
+ if(lab||here.id===bossRoom)return;
+ const all=(1<<bossRoom)-1;
+ const visited=rooms.reduce((mask,o)=>o.seen?mask|1<<o.id:mask,0);
+ if(visited===all)return here.bossExit;
+ const queue=[{id:here.id,mask:visited}],seen=new Set([visited*16+here.id]);
+ for(const {id,mask,first} of queue){
+  if(mask===all&&id===bossRoom-1)return first;
+  for(const {to} of rooms[id].doors){
+   if(!to||to===bossRoom)continue;
+   const next=mask|1<<to,key=next*16+to;
+   if(seen.has(key))continue;
+   seen.add(key);queue.push({id:to,mask:next,first:first??to})
+  }
  }
- markPath(bossRoom,null);
+}
+function makeMap(){
+ connectRooms();
  const n=pick([2,3,4,4,4,4]);
  const rewards=n===2?['chest','talent']:n===3?['hire','talent','hire']:['hire',...shuffle(['chest','talent']),'hire'];
  const slots=n===2?[ri(1,4),ri(5,10)]:n===3?[ri(1,3),ri(4,7),ri(8,11)]:[ri(1,2),ri(3,5),ri(6,8),ri(9,11)];
@@ -102,11 +123,12 @@ function buildRoom(col,row,id){
 }
 function enter(id){
  if(id===bossRoom&&progress()<11)return;
- here=rooms[id];room=id;T=here.theme;blocks=here.blocks;cleared=here.done;
+ here=rooms[id];here.fields=[];room=id;T=here.theme;blocks=here.blocks;cleared=here.done;
  if(!here.seen){
  here.seen=true;here.stage=id===bossRoom?12:id?progress()+1:0;const titles=titlesFor();here.title=id?(here.stage===12?titles[12]:deck.pop()):titles[0];
  const kind=weaponStages.has(here.stage)?'weapon':rewardsByStage.get(here.stage);if(kind)here.items.push({kind,x:360,y:215})
  }
+ here.guide=nextDoor();
  traces=[];p.streakTarget=null;stage=here.stage;hazards=[];slow=0;glacier=3.6;
  age=shake=red=finish=0;started=!!id;near=null;roomCamera();
  Object.assign(p,{inv:Math.max(1,p.inv),roll:0,moving:false});
@@ -137,7 +159,7 @@ function spawn(c,x,y){
  const [type,hp,speed,r]=chapter>=3?realmRosters[chapter-3][c]:chapter===2?iceStats[c]:({s:['slime',32,30,7],b:['bat',23,49,7],m:['skull',50,30,8],k:['knight',85,35,8],K:['king',2630,40,16],a:['venom',55,26,8],f:['frost',48,31,8],d:['marksman',52,25,8],u:['summoner',71,23,8],
  w:['spider',30,55,7],g:['golem',108,20,9],r:['wisp',42,34,7],i:['imp',49,38,8],h:['healer',55,27,8],t:['mite',16,58,5]})[c];
  const boss=c==='K';
- const max=round(hp*(boss?1+(chapter-1)*.28:roomHealth()));
+ const max=round(challenge()[1]*hp*(boss?1+(chapter-1)*.28:roomHealth()));
  mobs.push({type,x,y,r,max,hp:max,boss,profile:boss?bossProfiles[chapter]:null,rank:0,pulse:4,speed:(speed+stage*1.14)*(1.11+.065*(chapter-1)+.011*stage),cd:rand(.62,1.32),a:0,tell:0,rush:0,hit:0,t:rand(0,6),phase:0,side:pick([-1,1])})
 }
 function inHall(){return p.x<21||p.x>699||p.y<65||p.y>368}
@@ -237,7 +259,7 @@ function treasureChoices(o){
  })
 }
 function equipWeapon(next){
- p.weapon=next;p.streakTarget=null;p.lastShot=-Infinity;lock=null;ensureAmmo()
+ p.draw=0;p.manualDraw=false;p.weapon=next;p.streakTarget=null;p.lastShot=-Infinity;lock=null;ensureAmmo()
 }
 function itemTitle(o){
  if(o.kind==='leave')return chapter===5?'结算本局':'前往'+areas[chapter+1];
@@ -302,7 +324,7 @@ function cards(title,sub){
  document.querySelectorAll('.card').forEach((el,i)=>{
  let v=choices[i];el.onclick=()=>choose(i);
  g=el.querySelector('canvas').getContext('2d');glow(27,15,15,v.c+'60');
- if(v.gun!=null)gun(v.gun,13,17,-.16,1.55,v.c);
+ if(v.gun!=null)gun(v.gun,19,15,0,1.3,v.c);
  else if(v.unit!=null){mercSprite(23,24,v.unit,0);gun(team[v.unit].gun,25,18,-.15,1,v.c)}
  else gem(27,15,v.c,v.tal);
  g=ctx

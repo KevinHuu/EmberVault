@@ -60,35 +60,37 @@ function rewardKill(){
  s.n=Math.min(cap,s.n+Math.max(1,round(cap*.1)));
  if(s.load>0)s.load=0
 }
-function shoot(){
+function shoot(draw=1){
  const s=p.weapon,w=guns[s.id],t=p.perks,rage=active(3);
  if(s.cd>0||s.load>0||p.roll>0||active(2)||s.n<1)return;
  const gap=session-p.lastShot;
  p.heat=t.heat&&gap<2?Math.min(5,p.heat+gap):0;
- p.lastShot=session;
+ s.gap=gap;s.turn=(s.turn||0)+1;p.lastShot=session;
  s.cd=w.delay/p.rate/(rage?2:1)/(1+.08*Math.floor(p.heat));
- const suppress=w.family===3&&s.n<=Math.ceil(capacity(w)/4);
  const last=t.last&&w.mag>1&&s.n===1;
  const critChance=Math.min(1,p.crit+(w.crit||0)+(t.last&&w.mag===1?.35:0));
  const base=powerOf(s)*(rage?1.5:1)*(s.bonus>0?1.4:1);
  if(s.bonus>0)s.bonus--;
  if(!rage&&!(t.conserve&&Math.random()<.25)){s.n--;if(!s.n)reload()}
- const volley={};
- const fire=(offset,scale)=>{
+ const volley={turn:s.turn,count:new Map()};
+ const fire=(offset,scale,slot=-1)=>{
   const a=shotAngle(w,p.a+offset),crit=last||Math.random()<critChance;
-  const speed=w.spd*p.velocity;
+  const speed=w.spd*p.velocity*(w.family===6?.64+.36*draw:1);
+  if(w.family===6)scale*=.55+.45*draw;
   shots.push({x:p.x+cos(a)*6,y:p.y+sin(a)*6,dx:cos(a)*speed,dy:sin(a)*speed,
-   life:flight(w),r:t.giant?3.6:2,soak:w.variant===2,volley,c:inks[s.q],
-   pierce:(w.pierce||0)+p.pierce+(suppress?1:0),moving:p.moving,
-   dmg:base*scale*(crit?p.critAmp:1),base:base*scale,crit,chill:w.chill,id:s.id,
-   direct:true,hits:[],travel:0,ricochet:t.bounce,target:lock})
+   life:flight(w),r:t.giant?3.6:2,volley,c:w.family===8?['#fb775a','#73faff','#c4a7ff','#ffcf68'][w.variant]:w.family===9?'#74ebff':inks[s.q],
+   pierce:(w.pierce||0)+p.pierce,moving:p.moving,
+   owner:s,mod:w.mod,slot,draw,heading:p.a,origin:{x:p.x,y:p.y},
+   dmg:base*scale*(crit?p.critAmp:1),base:base*scale,crit,id:s.id,
+   direct:true,hits:[],travel:0,ricochet:t.bounce,target:lock});
+  w.mod.init?.(shots.at(-1),s)
  };
  const n=w.count||1,twice=t.double&&Math.random()<.15;
  for(let i=0;i<n;i++){
   let offset=(i-(n-1)/2)*(w.spread||0);
   if(n%2===0&&Math.abs(offset)<w.spread)offset*=i<n/2?0:.44;
-  fire(offset,1);
-  if(twice)fire(offset+.028,1)
+  fire(offset,1,i);
+  if(twice)fire(offset+.028,1,i)
  }
  if(t.side)for(const dir of [-1,1])fire(dir*(.23+(n-1)*(w.spread||0)/2),.15);
  burst(p.x+cos(p.a)*16,p.y+sin(p.a)*16,inks[s.q],4,34);
@@ -113,16 +115,7 @@ function steer(b,dt){
 }
 function impactPower(m,b){
  const t=p.perks;
- let power=b.dmg;
- switch(guns[b.id]?.family){
-  case 0:if(m.hp<m.max*.3)power*=1.2;break;
-  case 1:if(b.travel<=85)power*=1.18;break;
-  case 2:if(m.hp===m.max)power*=1.15;break;
-  case 4:if(b.moving)power*=1.12;break;
-  case 5:if(b.travel>200)power*=1.1;break;
-  case 6:if(m.elite||m.boss)power*=1.12;break;
-  case 7:if(b.hits.length>1)power*=1.2;break
- }
+ let power=b.mod?.power?b.mod.power(m,b):b.dmg;
  if(t.opener&&m.hp===m.max)power*=1.6;
  if(t.execute&&m.hp<m.max*.3)power*=1.5;
  if(t.boss&&m.boss)power*=1.2;
@@ -145,10 +138,14 @@ function extraDamage(m,value,c){
 }
 function weaponHit(m,b){
  const t=p.perks;
- const armor=armorFactor(m,b);
+ const armor=b.mod?.ignoreArmor?1:armorFactor(m,b);
  if(!armor)return;
  const dmg=Math.max(1,round(impactPower(m,b)*armor));
  damage(m,{...b,dmg});
+ if(b.mod){
+  b.volley.count.set(m,(b.volley.count.get(m)||0)+1);
+  b.mod.hit?.(m,b,dmg)
+ }
  if(t.chain){
   const next=closestTarget(m,b.hits,250);
   if(next){

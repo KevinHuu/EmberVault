@@ -12,13 +12,14 @@ CLEAR_FLOOR = """() => {
  const check=(ok,msg)=>{if(!ok)throw Error(msg)};
  const boss=rooms[12], parent=boss.doors[0].to;
  check(boss.doors.length===1 && visibleRoom(boss),'boss location');
- const depth=[0];
+ check(rooms.reduce((n,o)=>n+o.doors.length,0)>=30,'missing loops');
+ check(new Set(rooms.map(o=>o.col+4*o.row)).size===13,'overlapping rooms');
  for(const o of rooms.slice(1)){
-  const back=o.doors.filter(d=>d.to<o.id);
-  check(back.length===1,'disconnected room');
-  depth.push(depth[back[0].to]+1)
+  check(o.doors.some(d=>d.to===o.id-1),'broken complete walk');
+  for(const {x,y,to} of o.doors){
+   check(Math.abs(x)+Math.abs(y)===1&&rooms[to].doors.some(d=>d.to===o.id&&d.x===-x&&d.y===-y),'bad corridor')
+  }
  }
- check(depth[12]===Math.max(...depth),'boss depth');
  for(const o of rooms){
   let id=o.id;
   for(let i=0;i<12&&id!==12;i++){
@@ -35,7 +36,12 @@ CLEAR_FLOOR = """() => {
  };
  const encountered=new Set();
  for(let i=1;i<12;i++){
-  enter(i);
+  const door=here.doors.find(d=>d.to===here.guide);
+  check(door&&door.to===i,'guide backtracked');
+  p.x=360+door.x*339;p.y=door.y===1?368:door.y===-1?65:215;
+  walkMap(door.x*140,door.y*140);
+  check(room===i,'wrong destination');
+  toggleAtlas();check(!document.querySelector('[data-warp]'),'combat warp');toggleAtlas();
   check(stage===i&&mobs.length>0&&!mobs.some(m=>m.boss),'regular room');
   p.inv=100;p.weapon.cd=100;
   for(let pass=0;pass<totalWaves&&!cleared;pass++){
@@ -62,7 +68,11 @@ CLEAR_FLOOR = """() => {
   }
  }
  check(encountered.size===3,'distinct elites');
- enter(parent);tryDoor();check(mode==='bossGate'&&!boss.seen,'boss prompt')
+ toggleAtlas();document.querySelector('[data-warp="0"]').click();
+ check(mode==='play'&&room===0&&progress()===11&&here.guide===here.bossExit,'camp warp');
+ toggleAtlas();document.querySelector('[data-warp="11"]').click();
+ check(room===parent&&here.guide===12,'boss shortcut');
+ tryDoor();check(mode==='bossGate'&&!boss.seen,'boss prompt')
 }"""
 
 BEAT_BOSS = """() => {
@@ -96,6 +106,9 @@ with sync_playwright() as pw:
     assert page.locator(".region:disabled").count() == 4
     page.keyboard.press("5")
     assert js("mode==='loadout'&&!localStorage.emberClearedChapters")
+    for i in (0,2,3,4,1):
+        page.click(f'[data-level="{i}"]')
+        assert js("difficulty") == i
     page.click("#area1")
     titles = set()
     for area in range(1, 6):
@@ -223,4 +236,7 @@ with sync_playwright() as pw:
     assert js(fresh) and js("!lab&&!('element' in p.weapon)")
     assert not errors, errors
     print("Passed touch practice configuration and isolation")
+    js((GAME.parent / "tests/armory.js").read_text(encoding="utf-8"))
+    assert not errors, errors
+    print("Passed 72 weapon firing simulations, damage, silhouettes and route templates")
     browser.close()

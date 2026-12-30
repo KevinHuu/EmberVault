@@ -40,87 +40,48 @@ const sprites={hero:[
 '....rbdbbbbbbbr....',
 '....rbbbbgggbbr....',
 '....rddbbgbgbdr....',
-'...rrdbbbgggbbr....'],
-slime:[
-'.....lllll.....',
-'...llmmmmmll...',
-'..lmwwmmmmmmll.',
-'.lmwmmmmmmmmml.',
-'.lmmmkmmmmmkml.',
-'lmmlkkkmmmkkkml',
-'lmmmkfkkkkkfkmL',
-'LlmmkFkkkkkFkLL',
-'LlmlmmmmmmmlLll',
-'.LLLLLLLLLLLLL.'],
-bat:[
-'p.................p',
-'pp....p.....p....pp',
-'pup...pp...pp...pup',
-'puuuppvpppppvppuuup',
-'.puvvvuuuuuuvvvuup.',
-'.pvpvukkuukkuvpvp..',
-'.p..pvFfkkfFvp..p..',
-'.....pukkkkup......',
-'......pwwwup.......',
-'.......pwp.........'],
-skull:[
-'.....wwwwww....',
-'...wwaaaaaaww..',
-'..wwwwwwwwwaaa.',
-'..wwawwwwwwwaa.',
-'.awwkkkkwkkkka.',
-'.aawkkfkkkfkkw.',
-'..aakFFkkkFFka.',
-'...aawwwkwwwa..',
-'....awawawaa...',
-'..vppvvvvvvppv.',
-'.pupppggggpppup',
-'.pvpupgffgpuuvp',
-'..pppupggpuupp.',
-'..vpvppppppvp..',
-'.vppvppvppvppv.'],
-knight:[
-'.a............a.',
-'.aw...rrsr...wa.',
-'..aaaaaooaaaaa..',
-'..addddggddddda.',
-'..adabaggbaabda.',
-'..adabbggbbabda.',
-'..dkkkkggkkkkdd.',
-'..dkffkkkkffkkd.',
-'...daFfkkfFbad..',
-'....ddaggaadd...',
-'.gaagrrrrrrgaag.',
-'gaadaggssggadaag',
-'gdddbbbggbbbdddg',
-'.bbdbggggggbdbb.',
-'....bbbbbbbb....',
-'...dddbbbdddd...'],
-king:[
-'g.................g',
-'gg.......y.......gg',
-'.gyg....gyg....gyg.',
-'.gyyg..gfff g..gyyg.'.replace(' ',''),
-'..ggyyyyyfyyyyygg..',
-'..dgggggggggggggd..',
-'..avuddgggggdduva..',
-'.davvdkkkgkkkdvvad.',
-'.duvkkffkkkffkkvud.',
-'..dvkkFFfkfFFkkvd..',
-'..dvvkkkkkkkkkvvd..',
-'...dvaawawawaavd...',
-'..gggvvvuuuvvvggg..',
-'.gyygpppgfgpppgyyg.',
-'gyggvppgfFfgppvggyg',
-'ggvpppppgfgpppppvgg',
-'vppvuppppgppppuvppv',
-'vpvpuupvpppvpuupvpv',
-'pp.pupvpvpvpvpup.pp',
-'p..pp.p..p..p.pp..p']};
+'...rrdbbbgggbbr....']};
 const colors={k:'#080d1e',r:'#a72331',s:'#ff3631',o:'#f7681b',y:'#ffe079',c:'#47edec',C:'#cdffff',b:'#62404b',d:'#343149',g:'#d28a37',a:'#919bb7',w:'#ffefd0',p:'#422057',u:'#ae54da',v:'#703899',f:'#ff3248',F:'#ffdf8a',l:'#1a9990',m:'#5ceaaf',L:'#245969'};
+// Local pixel displacement gives wings, tails and clockwork different rhythms.
+// Use a small number of cached poses, including the white hit frame.
+const poses=new Map();
+function poseOffset(name,x,y,w,h,f){
+ const edge=Math.abs(2*x-w+1)/w;
+ switch(name){
+  case 'bat':case 'moth':case 'manta':case 'elite11':return [0,round(edge*edge*f*4)];
+  case 'slime':case 'pod':return [0,round((1-y/h)*2*f)];
+  case 'hound':case 'jackal':case 'imp':case 'lancer':case 'knight':
+   return [y>=h-3?round(f*(x<w/2?1:-1)):0,0];
+  case 'wisp':case 'bell':case 'pollen':case 'skull':case 'blink':
+   return [y>h*.6?round(f*(y/h-.6)*5):0,0];
+  case 'spider':case 'mantis':case 'crab':case 'elite3':case 'scarab':
+   return [edge>.54?round(f*Math.sign(x-w/2)):0,edge>.7?round(1.6*f):0];
+  case 'asp':case 'cobra':case 'vine':case 'elite8':case 'elite10':return [round(f*(1-y/h)*2),0];
+  case 'leviathan':case 'elite5':case 'elite6':return [0,x<w*.32?round(2*f*(1-3*x/w)):0];
+  case 'bloom':case 'healer':case 'king':case 'chronos':return [0,edge>.6?round(edge*f*2):0];
+  default:return [0,0]
+ }
+}
+const animatedBodies=new Set(('bat moth manta elite11 slime pod hound jackal imp lancer knight wisp bell pollen skull blink spider mantis crab elite3 scarab asp cobra vine elite8 elite10 leviathan elite5 elite6 bloom healer king chronos').split(' '));
 function sprite(name,x,y,flip=false,flash=false,scale=1){
- let a=sprites[name];g.save();g.translate(round(x),round(y));g.scale(flip?-scale:scale,scale);g.translate(-(a[0].length>>1),-a.length);
- for(let pass=0;pass<2;pass++)a.forEach((row,j)=>{for(let i=0;i<row.length;i++)if(colors[row[i]]){if(pass)box(i,j,1,1,flash?'#fff8d5':colors[row[i]]);else box(i-1,j-1,3,3,'#090d1f')}});g.restore()
+ const rows=sprites[name],w=rows[0].length,h=rows.length;
+ const pose=animatedBodies.has(name)?round(2*sin(age*(name==='bat'||name==='moth'?19:9))):0;
+ const key=name+':'+pose+(flash?'!':'');
+ let art=poses.get(key);
+ if(!art){
+  art=document.createElement('canvas');art.width=w+10;art.height=h+10;
+  const c=art.getContext('2d');
+  for(let pass=0;pass<2;pass++)rows.forEach((row,j)=>{
+   for(let i=0;i<row.length;i++)if(colors[row[i]]){
+    const [u,v]=poseOffset(name,i,j,w,h,pose/2);
+    c.fillStyle=pass?(flash?'#fff8d5':colors[row[i]]):'#090d1f';
+    c.fillRect(i+u+4+pass,j+v+4+pass,pass?1:3,pass?1:3)
+   }
+  });
+  poses.set(key,art)
+ }
+ g.save();g.translate(round(x),round(y));g.scale(flip?-scale:scale,scale);g.imageSmoothingEnabled=false;
+ g.drawImage(art,-(w>>1)-5,-h-5);g.restore()
 }
 const ground=document.createElement('canvas');ground.width=600;ground.height=330;
 const themes=[

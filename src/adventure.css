@@ -69,7 +69,7 @@
 #autoFire[aria-pressed=true]{color:#7cf3ce;border-color:#398e80}
 #autoFire[aria-pressed=false]{color:#ffc584;border-color:#ae6d42}
 #fire{position:absolute;right:13%;bottom:5%;border:2px solid #ffb557;border-radius:50%;width:clamp(54px,8cqw,108px);aspect-ratio:1;flex-direction:column;gap:.18em;color:#ffe198;background:#381c13db;box-shadow:inset 0 0 0 .32em #7b3928,0 3px 0 #030719;font-size:clamp(10px,1.15cqw,16px)}
-#fire svg{width:2.2em}
+
 #fire:active{background:#be5220;color:white}
 .sheet{width:58cqw;text-align:left;line-height:1.55;font-size:1.34cqw;color:#c8dff3}
 .sheet,.sheet *{touch-action:pan-y}
@@ -108,4 +108,27 @@
 }
 @media(min-aspect-ratio:1/1) and (max-width:760px){
  #fire,#ability{width:8cqw}
+}
+
+.levels{display:grid;grid-template-columns:repeat(5,1fr);gap:.6em;margin-top:1em}
+.levels button{background:#122940;border:1px solid #465d7b;padding:.52em;color:#bcd8f5;font-size:1.5cqw}
+.levels [aria-pressed=true]{background:#443023;color:#ffdf94;border-color:#ffbe53;box-shadow:inset 0 -3px #f99b41}
+#challengeInfo{color:#97d6e9}
+#fire,#fire:active{display:grid;grid-template:100% / 100%;place-items:center;padding:0;width:14cqw;right:13%;bottom:4%;background:#51251555;box-shadow:inset 0 0 0 .55em #e2813424;border:2px solid #ffb65b99}
+#fire i{display:grid;place-items:center;background:#c95b1ebb;border:1px solid #ffdc88;border-radius:50%;font-style:normal;width:50%;height:50%;pointer-events:none;white-space:nowrap}
+#fire:active i{background:#dc621b}
+@media(max-aspect-ratio:1/1){
+ .levels{gap:1cqw}.levels button{font-size:3.55cqw;padding:.7em 0}
+ .catalog button{font-size:3.15cqw}
+ .stick,.stick:active{left:3%;width:40cqw;height:40cqw;bottom:8%}
+ #fire,#fire:active{width:38cqw;right:3%;bottom:8%;font-size:3.8cqw}
+ #ability{right:5%;bottom:calc(8% + 41cqw);width:16cqw;font-size:2.3cqw}
+ #advance{bottom:calc(8% + 43cqw);left:4%;width:65cqw}
+}
+@media(max-aspect-ratio:1/1) and (min-aspect-ratio:3/5){
+ .stick,.stick:active{bottom:2%;left:3%;width:26cqw;height:26cqw}
+ #fire,#fire:active{bottom:2%;right:3%;width:26cqw;font-size:3cqw}
+ #ability{bottom:3%;right:31%;width:13cqw;font-size:2cqw}
+ #combatBar{left:30%;bottom:2%;font-size:2.2cqw}
+ #advance{bottom:19%;left:31%;width:38cqw}
 }

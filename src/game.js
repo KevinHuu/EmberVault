@@ -46,7 +46,7 @@ function acquire(){
  point={x:clamp(m.x+vx*lead,14+m.r,706-m.r),y:clamp(m.y+vy*lead,58+m.r,375-m.r)};
  t=Math.max(0,(dist(p,point)-6)/velocity)
  }
- if(!clearLine(m,point,m.r-.1)||!clearLine(p,point))point=m;
+ if(w.family===8||!clearLine(m,point,m.r-.1)||!clearLine(p,point))point=m;
  if(dist(p,point)>6+velocity*flight(w)+m.r)continue;
  // Keep the current lock when two targets are almost equally close.
  const rank=d-(old===m?9:0);
@@ -188,10 +188,14 @@ function enemy(m,dt){
  if(ally&&dist(m,ally)<m.r+ally.r)woundAlly()
 }
 function bullet(b,dt){
+ if(b.life<=0)return;
+ if(b.mod?.beam)return beamShot(b);
  if(b.bad&&updateSpecial(b,dt))return;
  if(b.turn>0&&(b.turn-=dt)<=0){b.dx*=-1.14;b.dy*=-1.14;b.life=1.3;burst(b.x,b.y,b.c,5,30)}
  if(b.direct){
-  if(p.perks.guide)steer(b,dt);
+  b.mod?.fly?.(b,dt);
+  if(b.life<=0)return;
+  if(p.perks.guide&&aimAngle===null)steer(b,dt);
   b.travel+=Math.hypot(b.dx,b.dy)*dt
  }
  const x=b.x,y=b.y;
@@ -206,7 +210,15 @@ function bullet(b,dt){
   if(b.direct){b.dmg*=.8;b.base*=.8;b.target=null;b.c='#8dfbff'}
  }
  if(!inside&&cleared)inside=here.doors.some(d=>d.x?Math.abs(b.y-215)<25&&(b.x-360)*d.x>0&&Math.abs(b.x-360)<486:Math.abs(b.x-360)<26&&(b.y-215)*d.y>0&&Math.abs(b.y-215)<288);
- let stop=!inside||blocks.some(w=>overlaps(b.x,b.y,1,w));
+ const covered=blocks.some(w=>overlaps(b.x,b.y,1,w));
+ if(b.phaseWall&&covered){
+  if(!b.inWall&&b.phaseWall===Infinity)b.dmg*=.8;
+  b.inWall=true
+ }else if(b.inWall&&!covered){
+  b.inWall=false;if(b.phaseWall!==Infinity)b.phaseWall=false
+ }
+ let stop=!inside||covered&&!b.phaseWall;
+ if(stop&&b.mod?.wall){b.x=x;b.y=y;b.mod.wall(b)}
  if(!stop&&b.bad&&dist(b,p)<p.r+b.r-1&&p.roll<=0){
  if(b.ice&&!protectedHero()){slow=1.35;float(p.x,p.y-16,'冰缓','#9ffaff')}
  if(b.pull&&b.pull.hp>0&&!protectedHero()){
@@ -218,11 +230,12 @@ function bullet(b,dt){
  if(!stop&&b.bad&&ally&&ally.inv<=0&&dist(b,ally)<ally.r+b.r){woundAlly();stop=true}
  if(!stop&&!b.bad)for(let m of mobs){
  if(m.hp<=0||m.buried||b.hits.includes(m)||dist(m,b)>b.r+m.r)continue;
+ if(b.mod?.pulse){stop=true;break}
  b.hits.push(m);if(b.direct)weaponHit(m,b);else damage(m,b);
  if(b.pierce--<=0){stop=true;break}
  }
+ if((stop||b.life<=0)&&b.mod)endShot(b);
  if(stop){
- 
  burst(b.x,b.y,b.c,3,40);b.life=0
  }
 }
@@ -233,7 +246,7 @@ function step(dt){
  if(finish){finish-=dt;if(finish<=0)endGame(p.hp>0);return}
  let [x,y]=vector();
  if(x||y)started=true;
- danger(dt);floorEffects(dt);
+ danger(dt);floorEffects(dt);updateFields();
  if(finish)return;
  if(!cleared)time+=dt;
  p.roll-=dt;p.inv-=dt;p.regen-=dt;
@@ -251,16 +264,24 @@ function step(dt){
  for(let m of mobs){
  const x=m.x,y=m.y;
  if(m.hp<=0)continue;
+ if(m.bleed)tickElement(m,'bleed','#ff506d');
+ if(m.hook&&m.hook.until>session&&dist(m,m.hook)>35){
+  extraDamage(m,m.hook.dmg,'#ff8f72');m.hook=null
+ }
+ if(m.resin>session&&!(m.resinNext>session)){
+  zone(m,24,.75,'#cc86ff');m.resinNext=session+.35
+ }
  tickElement(m,'burning','#ff813a');tickElement(m,'poison','#a3fa68');
  if(m.hp<=0)continue;
- if(m.freezeUntil>session){
+ if(m.freezeUntil>session||m.jammed>session){
   if(m.pursuit)cancelPursuit(m);
   m.hit-=dt;m.vx=m.vy=0;continue
  }
  const reduction=Math.max(m.wetUntil>session?.2:0,m.frostUntil>session?m.frostPower:0);
  const factor=1-reduction*(m.boss?.5:m.elite?(m.strong?.5:.7):1);
 
- enemy(m,m.pursuit?dt:dt*factor);
+ enemy(m,m.pursuit?dt:dt*factor*challenge()[2]);
+ if(m.root>session){m.x=x;m.y=y}
  if(dt>0){
  const k=m.vx===undefined||m.rush>0?1:1-Math.exp(-dt*36);
  m.vx=(m.vx||0)*(1-k)+k*(m.x-x)/dt;
@@ -268,11 +289,11 @@ function step(dt){
  }
  }
  if(finish)return;
- if(mobs.length&&!active(2))acquire();
+ if(aimAngle!==null){lock=null;aimHint='';p.a=aimAngle}
+ else if(mobs.length&&!active(2))acquire();
  else {lock=null;aimHint=''}
- if(!lock&&(x||y))p.a=Math.atan2(y,x);
- if((lock&&autoFire)||keys.KeyJ||firePointer!==null||fireTap)shoot();
- fireTap=false;
+ if(aimAngle===null&&!lock&&(x||y))p.a=Math.atan2(y,x);
+ updateTrigger(dt);
  for(let b of shots)bullet(b,dt);
  shots=shots.filter(b=>b.life>0);mobs=mobs.filter(m=>m.hp>0&&(!m.parent||m.parent.hp>0));
  if(lock&&lock.hp<=0)lock=null;

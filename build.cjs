@@ -8,6 +8,7 @@ const scripts = [
   "scene.js",
   "ice.js",
   "arsenal.js",
+  "signatures.js",
   "realms.js",
   "creatures.js",
   "battle.js",

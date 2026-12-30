@@ -1,4 +1,4 @@
-const categories=['手枪','霰弹枪','自动步枪','机关枪','冲锋枪','狙击枪','弓','弩'];
+const categories=['手枪','霰弹枪','自动步枪','机关枪','冲锋枪','狙击枪','弓','弩','激光','电磁脉冲'];
 const finishColors=['#cf7934','#ff8054','#8ceeb2','#e9a7ff','#ace3ff','#63d9ff','#ffda59','#ff789c'];
 const modelNames=[
  '小手枪 赤铜左轮 青雀双发 紫电手炮 远星手枪 冰锥手枪 金沙快枪 血月马格南',
@@ -8,7 +8,9 @@ const modelNames=[
  '冲锋枪 蝮蛇短枪 燕尾双发 脉冲短枪 海燕冲锋 寒潮短枪 迅雷冲锋 蔷薇短枪',
  '狙击枪 碎岩重狙 双星狙击 幽灵狙击 天穹长狙 极地狙击 流金连狙 血隼重狙',
  '风羽弓 落岩重弓 青枝连弓 幽林长弓 穿云直弓 霜铃弓 流日短弓 绯红大弓',
- '裂石弩 攻城重弩 并翼弩 暗影弩 追星弩 霜纹弩 锦羽连弩 荆棘弩'
+ '裂石弩 攻城重弩 并翼弩 暗影弩 追星弩 霜纹弩 锦羽连弩 荆棘弩',
+ '灼线切割器 三棱分光镜 折光长枪 日冕光炮',
+ '静默脉冲 星井发生器 断路雷管 极光震荡器'
 ].map(v=>v.split(' '));
 // Each row is damage per projectile, milliseconds per shot, capacity and projectile count.
 const models=[
@@ -27,11 +29,11 @@ for(let v=0;v<8;v++)for(let f=0;f<8;f++){
  const [d,ms,mag,count=1]=models[f][v-1],delay=ms/1000;
  guns.push({...base,family,variant,name,mag,delay,dmg:d,count,spread:count===1?0:f===1?(v===4?.057:.105):count===2?.16:.13,
  len:base.len+[0,2,-1,0,3,1,-2,3][v],reload:f===6?delay:base.reload*[1,1.2,1,.9,1.1,1,.66,1.23][v],
- life:v===4?2:base.life,spd:round(base.spd*[1,.94,1,1.08,1.36,1,1.05,.94][v]),pierce:(base.pierce||0)+(v===4?2:v===1?1:0),chill:v===5,crit:v===3?.18:v===7?.1:0})
+ life:v===4?2:base.life,spd:round(base.spd*[1,.94,1,1.08,1.36,1,1.05,.94][v]),pierce:(base.pierce||0)+(v===4?2:v===1?1:0)})
 }
 // Maximum angular deviation in degrees, in the same order as categories.
 // Sample each projectile independently, on top of its fixed spread pattern.
-const deviationDegrees=[3.4,4.8,2.9,5.6,5.2,1.65,2.4,2.1];
+const deviationDegrees=[3.4,4.8,2.9,5.6,5.2,1.65,2.4,2.1].map(n=>Number((n*1.3).toFixed(3))).concat(1.1,3.6);
 function shotAngle(w,aim){
  const limit=deviationDegrees[w.family]*PI/180;
  return aim+rand(-limit,limit)
@@ -44,30 +46,31 @@ for(const w of guns){
  if(w.family===3)w.dmg=round(w.dmg*.8);
  if(w.family===5){w.dmg=round(round(w.dmg*.7)*.8);w.pierce-=5}
 }
-// Every model pairs one family effect with a fixed mechanism.
-const familyTraits=[
- ['收割','目标生命低于 30% 时增伤 20%'],
- ['贴身','飞行 85 像素内增伤 18%'],
- ['先手','对满血目标增伤 15%'],
- ['压制','弹匣末段 25% 子弹穿透 +1'],
- ['游击','移动射击增伤 12%'],
- ['远瞄','飞行超过 200 像素增伤 10%'],
- ['破阵','对精英和首领增伤 12%'],
- ['贯穿','穿透后续目标增伤 20%']
-];
-const modelTraits=[
- ['快装','装填时间 −10%'],['重芯','额外穿透 1 个目标'],
- ['水压','齐射使目标潮湿 3 秒，减速 20%'],['准星','暴击率 +18%'],
- ['长管','弹速 +36%，额外穿透 2 个目标'],['霜芯','减速 35%，叠 5 层冻结'],
- ['轻匣','装填时间 −34%'],['重击','暴击率 +10%']
-];
 for(const w of guns){
  if(!w.variant)w.reload*=.9;
- if(w.variant===6&&w.family===6)w.reload*=.66;
- const [a,b]=familyTraits[w.family],[c,d]=modelTraits[w.variant];
- w.trait=a+' · '+c;
- w.desc=w.trait+'｜'+b+'，'+d
+ if(w.family===6||w.family===7)w.dmg=round(w.dmg*.7);
+ if(w.family===6){
+  w.drawTime=w.delay*.65;w.reload=w.delay*.35;w.delay=w.reload;
+  w.spd=round(w.spd*1.12)
+ }
+ if(w.family===7){w.spd=round(w.spd*1.35);w.pierce=Math.max(2,w.pierce)}
 }
+// Keep original model IDs stable. New families need not contain eight entries.
+for(const [index,row] of [
+ [11,.092,42,1],[13,.31,15,3],[49,.52,8,1],[89,.91,4,1],
+ [42,.52,9,1],[62,.82,5,1],[56,.69,6,1],[33,.43,11,1]
+].entries()){
+ const [dmg,delay,mag,count]=row,family=index<4?8:9,variant=index%4;
+ guns.push({family,variant,name:modelNames[family][variant],dmg,delay,mag,count,
+  spd:family===8?10000:266,reload:1.3,life:family===8?.045:1.1,
+  len:19,spread:.19,pierce:family===8?32:0})
+}
+const gunIds=categories.map((_,f)=>guns.flatMap((w,i)=>w.family===f?[i]:[]));
+const challenges=[
+ ['休闲',.7,.85],['标准',1,1],['困难',1.25,1.08],['噩梦',1.55,1.16],['地狱',2,1.25]
+];
+let difficulty=1;
+function challenge(){return challenges[lab?1:difficulty]}
 function rollGrade(){
  const x=Math.random();return x<.5?0:x<.77?1:x<.91?2:x<.98?3:4
 }
@@ -75,7 +78,17 @@ const roman=['','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ'],lords=['','烬冠之王','极夜�
 const regionColors=['','#ffc264','#7aeeff','#ffe188','#83ffbf','#e7a4ff'];
 function loadout(){
  choices=areas.slice(1);
- show('loadout','<h1>冒险路线</h1><p>从余烬地牢出发，每关解锁一个技能。<br>阵亡、退出或刷新后，下一局从第一关开始。</p><div class="routes">'+choices.map(regionCard).join('')+'</div><div class="row controls">'+btn('cancel','返回大厅',false)+btn('book','武器图鉴')+'</div>');
+ show('loadout','<h1>冒险路线</h1><div class="levels">'+challenges.map(([name],i)=>'<button data-level="'+i+'">'+name+'</button>').join('')+
+  '</div><p id="challengeInfo"></p><div class="routes">'+choices.map(regionCard).join('')+'</div><div class="row controls">'+btn('cancel','返回大厅',false)+btn('book','武器图鉴')+'</div>');
+ const buttons=document.querySelectorAll('[data-level]');
+ function selectLevel(i){
+  difficulty=i;
+  for(const b of buttons)b.setAttribute('aria-pressed',Number(b.dataset.level)===i);
+  const [,hp,tempo]=challenges[i];
+  $('#challengeInfo').textContent='敌人生命 '+round(hp*100)+'%　·　行动速度 '+round(tempo*100)+'%　·　点第一关出发'
+ }
+ buttons.forEach((b,i)=>b.onclick=()=>selectLevel(i));
+ selectLevel(difficulty);
  document.querySelectorAll('.region').forEach((el,i)=>{
  const n=i+1,c=regionColors[n];if(n===1)el.onclick=()=>begin();
  g=el.querySelector('canvas').getContext('2d');box(0,0,108,90,['#341728','#0e2d50','#493325','#093337','#22173d'][i]);
@@ -93,8 +106,8 @@ function loadout(){
 }
 function catalog(f){
  const list=guns.filter(w=>w.family===f);
- show('loadout','<h1>武器图鉴</h1><div class="catalog">'+categories.map((s,i)=>'<button class="'+(i===f?'chosen':'')+'">'+s+'</button>').join('')+'</div><div class="models">'+list.map(w=>'<div><canvas width="56" height="34"></canvas><b>'+w.name+'</b><span>伤害 '+w.dmg+(w.count>1?'×'+w.count:'')+'　弹量 '+w.mag+'　间隔 '+w.delay+' 秒</span><small>'+w.desc+'</small></div>').join('')+'</div><p class="odds">武器箱品质　'+grades.map((v,i)=>'<span style="color:'+inks[i]+'">'+v[0]+' '+[50,27,14,7,2][i]+'%</span>').join('　')+'</p>'+btn('cancel','返回路线',false));
+ show('loadout','<h1>武器图鉴</h1><div class="catalog">'+categories.map((s,i)=>'<button class="'+(i===f?'chosen':'')+'">'+s+'</button>').join('')+'</div><div class="models">'+list.map(w=>'<div><canvas width="56" height="34"></canvas><b>'+w.name+'</b><span>伤害 '+w.dmg+(w.count>1?'×'+w.count:'')+'　弹量 '+w.mag+'　间隔 '+shotPeriod(w)+' 秒</span><small>'+w.desc+'</small></div>').join('')+'</div><p class="odds">武器箱品质　'+grades.map((v,i)=>'<span style="color:'+inks[i]+'">'+v[0]+' '+[50,27,14,7,2][i]+'%</span>').join('　')+'</p>'+btn('cancel','返回路线',false));
  document.querySelectorAll('.catalog button').forEach((el,i)=>el.onclick=()=>catalog(i));
- document.querySelectorAll('.models canvas').forEach((el,i)=>{g=el.getContext('2d');gun(i*8+f,14,19,-.18,1.48,finishColors[i]);g=ctx});
+ document.querySelectorAll('.models canvas').forEach((el,i)=>{g=el.getContext('2d');gun(gunIds[f][i],20,17,0,1.38,finishColors[i]);g=ctx});
  $('#cancel').onclick=()=>loadout()
 }

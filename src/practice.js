@@ -27,7 +27,7 @@ function applyPractice(config){
  p.inv=0;equip(lab.skill);rangeSpawn();draw()
 }
 function rangeSpawn(){
- shots=[];hazards=[];mobs=[];lab.respawn=0;lock=null;p.streakTarget=null;
+ shots=[];hazards=[];mobs=[];here.fields=[];lab.respawn=0;lock=null;p.streakTarget=null;
  p.x=280;p.y=215;roomCamera();
  const id=Number(lab.target.slice(1));
  if(lab.target.startsWith('e')){
@@ -93,23 +93,23 @@ function practiceMenu(){
   pane.scrollTop=0;
   if(index===0){
    pane.innerHTML='<div class="kit"><canvas id="gunPreview" width="82" height="38"></canvas><div><b id="gunTitle"></b><small id="gunStats"></small></div></div>'+
-    '<div class="rangeGrid"><label>武器类别<select id="labFamily">'+optionList(categories.map((s,i)=>[i,s]),config.gun%8)+'</select></label>'+
+    '<div class="rangeGrid"><label>武器类别<select id="labFamily">'+optionList(categories.map((s,i)=>[i,s]),guns[config.gun].family)+'</select></label>'+
     '<label>武器型号<select id="labGun"></select></label>'+
     '<label>武器品质<select id="labGrade">'+optionList(grades.map((s,i)=>[i,s]),config.grade)+'</select></label>'+
     '<label>主动技能<select id="labSkill">'+optionList(skills.map((s,i)=>[i,s.name+'　'+s.cd+' 秒']),config.skill)+'</select></label></div>'+
     '<div id="loadHelp"></div>';
    function render(){
     const w=guns[config.gun],c=inks[config.grade];
-    $('#labGun').innerHTML=optionList(modelNames[w.family].map((v,i)=>[8*i+w.family,v]),config.gun);
+    $('#labGun').innerHTML=optionList(modelNames[w.family].map((v,i)=>[gunIds[w.family][i],v]),config.gun);
     $('#gunTitle').textContent=grades[config.grade]+' · '+w.name;
     $('#gunTitle').style.color=c;
     const stats=['基础伤害 '+round(w.dmg*(1+config.grade*.24))+' × '+(w.count||1),'弹匣 '+w.mag,
-     '间隔 '+w.delay+' 秒','偏移 ±'+deviationDegrees[w.family]+'°'];
+     '间隔 '+shotPeriod(w)+' 秒','偏移 ±'+deviationDegrees[w.family]+'°'];
     $('#gunStats').innerHTML=stats.map(value=>'<span>'+value+'</span>').join('　');
     $('#loadHelp').textContent=w.desc+'。'+skills[config.skill].desc;
     g=$('#gunPreview').getContext('2d');g.clearRect(0,0,82,38);gun(config.gun,29,20,-.16,1.8,c);g=ctx
    }
-   bind('labFamily',v=>{config.gun=+v;render()});
+   bind('labFamily',v=>{config.gun=gunIds[+v][0];render()});
    for(const [id,key] of [['labGun','gun'],['labGrade','grade'],['labSkill','skill']])
     bind(id,v=>{config[key]=+v;render()});
    render()
