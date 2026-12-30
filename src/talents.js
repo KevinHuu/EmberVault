@@ -9,7 +9,7 @@ const perkGroups=[
   ['guide','追踪弹头','飞行中自动转向附近目标'],
   ['giant','巨型弹头','弹径 +80%，伤害 +15%，弹速 −10%',()=>{p.power*=1.15;p.velocity*=.9}]
  ]],
- ['元素附魔','#f398fa',[
+ ['特殊弹药','#f398fa',[
   ['fire','火焰弹','25% 概率点燃 3 秒，每秒造成 20% 武器伤害'],
   ['frost','寒冰弹','20% 概率减速 50%，持续 2 秒。首领减速减半'],
   ['lightning','闪电弹','每次射击 15% 概率连锁 3 个目标，各造成 35% 伤害'],
@@ -67,6 +67,7 @@ function shoot(){
  p.heat=t.heat&&gap<2?Math.min(5,p.heat+gap):0;
  p.lastShot=session;
  s.cd=w.delay/p.rate/(rage?2:1)/(1+.08*Math.floor(p.heat));
+ const suppress=w.family===3&&s.n<=Math.ceil(capacity(w)/4);
  const last=t.last&&w.mag>1&&s.n===1;
  const critChance=Math.min(1,p.crit+(w.crit||0)+(t.last&&w.mag===1?.35:0));
  const base=powerOf(s)*(rage?1.5:1)*(s.bonus>0?1.4:1);
@@ -77,7 +78,8 @@ function shoot(){
   const a=shotAngle(w,p.a+offset),crit=last||Math.random()<critChance;
   const speed=w.spd*p.velocity;
   shots.push({x:p.x+cos(a)*6,y:p.y+sin(a)*6,dx:cos(a)*speed,dy:sin(a)*speed,
-   life:flight(w),r:t.giant?3.6:2,element:s.element,runeLevel:runeLevel(s),volley,c:elements[s.element]?.color||inks[s.q],pierce:(w.pierce||0)+p.pierce,
+   life:flight(w),r:t.giant?3.6:2,soak:w.variant===2,volley,c:inks[s.q],
+   pierce:(w.pierce||0)+p.pierce+(suppress?1:0),moving:p.moving,
    dmg:base*scale*(crit?p.critAmp:1),base:base*scale,crit,chill:w.chill,id:s.id,
    direct:true,hits:[],travel:0,ricochet:t.bounce,target:lock})
  };
@@ -112,7 +114,15 @@ function steer(b,dt){
 function impactPower(m,b){
  const t=p.perks;
  let power=b.dmg;
- if(b.element==='水'&&runeLevel(b)===3&&m.wetUntil>session)power*=1.2;
+ switch(guns[b.id]?.family){
+  case 0:if(m.hp<m.max*.3)power*=1.2;break;
+  case 1:if(b.travel<=85)power*=1.18;break;
+  case 2:if(m.hp===m.max)power*=1.15;break;
+  case 4:if(b.moving)power*=1.12;break;
+  case 5:if(b.travel>200)power*=1.1;break;
+  case 6:if(m.elite||m.boss)power*=1.12;break;
+  case 7:if(b.hits.length>1)power*=1.2;break
+ }
  if(t.opener&&m.hp===m.max)power*=1.6;
  if(t.execute&&m.hp<m.max*.3)power*=1.5;
  if(t.boss&&m.boss)power*=1.2;
@@ -134,12 +144,11 @@ function extraDamage(m,value,c){
  damage(m,{dmg:Math.max(1,round(value)),id:-1,c})
 }
 function weaponHit(m,b){
- const t=p.perks,affinity=multiplier(m,b.element);
+ const t=p.perks;
  const armor=armorFactor(m,b);
  if(!armor)return;
- const dmg=Math.max(1,round(impactPower(m,b)*affinity*armor));
- if(b.element&&!m.illusion&&m.profile&&lab)lab.hit=relation(m,b.element);
- damage(m,{...b,dmg,affinity});
+ const dmg=Math.max(1,round(impactPower(m,b)*armor));
+ damage(m,{...b,dmg});
  if(t.chain){
   const next=closestTarget(m,b.hits,250);
   if(next){

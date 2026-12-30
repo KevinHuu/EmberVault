@@ -5,12 +5,9 @@ const rangeTargets=[
  ...elites.map(e=>['e'+e.id,'精英 · '+e.name]),
  ...lords.slice(1).map((name,i)=>['b'+(i+1),'首领 · '+name])
 ];
-const reactionKits=[
- ['感电','水','闪电弹'],['冻结','水','寒冰弹'],['毒爆','毒','火焰弹'],['融化','冰','火焰弹']
-];
 function startPractice(){
  discardRun();
- applyPractice({gun:0,grade:0,element:'',skill:0,talents:[],target:'dummy',safe:true,fast:false,strong:false,still:false});
+ applyPractice({gun:0,grade:0,skill:0,talents:[],target:'dummy',safe:true,fast:false,strong:false,still:false});
  practiceMenu()
 }
 function applyPractice(config){
@@ -22,11 +19,11 @@ function applyPractice(config){
  const floor=buildRoom(0,0,0);
  floor.seen=true;floor.title='试炼场';floor.stage=key==='b'?12:lab.strong&&key==='e'?11:4;
  floor.pack=[];rooms=[floor];
- p.x=280;p.weapon={...ammo(lab.gun,lab.grade),element:lab.element,runeLevel:runeLevel(lab)};
+ p.x=280;p.weapon=ammo(lab.gun,lab.grade);
  for(const i of lab.talents)learnTalent(i);
  enter(0);cleared=false;started=true;
  // Match the last wave of rooms 4 and 11 when testing elites.
- wave=totalWaves=key==='e'?(lab.strong?3:2):1;
+ wave=totalWaves=key==='e'?waveCount():1;
  p.inv=0;equip(lab.skill);rangeSpawn();draw()
 }
 function rangeSpawn(){
@@ -47,7 +44,7 @@ function rangeSpawn(){
   }
  }
  const m=mobs[0];
- lab.hit=m.profile?relation(m,p.weapon.element):'';
+ lab.hit='';
  lab.profile=m.profile;
  lab.name=rangeTargets.find(([key])=>key===lab.target)[1]
 }
@@ -99,34 +96,22 @@ function practiceMenu(){
     '<div class="rangeGrid"><label>武器类别<select id="labFamily">'+optionList(categories.map((s,i)=>[i,s]),config.gun%8)+'</select></label>'+
     '<label>武器型号<select id="labGun"></select></label>'+
     '<label>武器品质<select id="labGrade">'+optionList(grades.map((s,i)=>[i,s]),config.grade)+'</select></label>'+
-    '<label>附魔<select id="labRune">'+optionList([['','无附魔'],...runes.map(k=>[k,k+' · '+elements[k].name])],config.element)+'</select></label>'+
-    '<label>附魔等级<select id="labRuneLevel">'+optionList([[1,'1 级'],[2,'2 级'],[3,'3 级 · 满级']],config.runeLevel||1)+'</select></label>'+
     '<label>主动技能<select id="labSkill">'+optionList(skills.map((s,i)=>[i,s.name+'　'+s.cd+' 秒']),config.skill)+'</select></label></div>'+
-    '<div id="loadHelp"></div><div class="kitShortcuts">反应搭配'+reactionKits.map(([name],i)=>
-     '<button data-kit="'+i+'">'+name+'</button>').join('')+'</div>';
-   for(const button of pane.querySelectorAll('[data-kit]'))button.onclick=()=>{
-    const [,key,talent]=reactionKits[button.dataset.kit];
-    config.element=key;$('#labRune').value=key;
-    const id=talents.findIndex(t=>t[0]===talent);
-    if(!config.talents.includes(id))config.talents.push(id);
-    render();$('#loadHelp').textContent='已选 '+elements[key].name+'附魔 ＋ '+talent+'　·　其他天赋保留'
-   };
+    '<div id="loadHelp"></div>';
    function render(){
-    const w=guns[config.gun],c=inks[config.grade],r=elements[config.element];
+    const w=guns[config.gun],c=inks[config.grade];
     $('#labGun').innerHTML=optionList(modelNames[w.family].map((v,i)=>[8*i+w.family,v]),config.gun);
-    $('#gunTitle').textContent=grades[config.grade]+' · '+(r?r.name+'·':'')+w.name;
+    $('#gunTitle').textContent=grades[config.grade]+' · '+w.name;
     $('#gunTitle').style.color=c;
     const stats=['基础伤害 '+round(w.dmg*(1+config.grade*.24))+' × '+(w.count||1),'弹匣 '+w.mag,
      '间隔 '+w.delay+' 秒','偏移 ±'+deviationDegrees[w.family]+'°'];
     $('#gunStats').innerHTML=stats.map(value=>'<span>'+value+'</span>').join('　');
-    $('#labRuneLevel').disabled=!r;
-    const details=r?Array.from({length:runeLevel(config)},(_,i)=>runeDetail(config.element,i+1)).join('。')+'。':'';
-    $('#loadHelp').textContent=details+skills[config.skill].desc;
+    $('#loadHelp').textContent=w.desc+'。'+skills[config.skill].desc;
     g=$('#gunPreview').getContext('2d');g.clearRect(0,0,82,38);gun(config.gun,29,20,-.16,1.8,c);g=ctx
    }
    bind('labFamily',v=>{config.gun=+v;render()});
-   for(const [id,key] of [['labGun','gun'],['labGrade','grade'],['labSkill','skill'],['labRune','element'],['labRuneLevel','runeLevel']])
-    bind(id,v=>{config[key]=key==='element'?v:+v;render()});
+   for(const [id,key] of [['labGun','gun'],['labGrade','grade'],['labSkill','skill']])
+    bind(id,v=>{config[key]=+v;render()});
    render()
   }else if(index===1){
    pane.innerHTML='<div class="perkTools"><span id="talentCount"></span><button id="clearPerks">清空天赋</button></div><div class="testPerks">'+
@@ -153,7 +138,7 @@ function practiceMenu(){
     const a=e?profile(e.affinities.slice(0,config.strong?3:2)):k==='b'?bossProfiles[id]:null;
     $('#test-strong').disabled=!e;
     $('#test-rage').disabled=!e;
-    $('#matchup').textContent=a?profileText(a)+'　'+relation({profile:a,boss:k==='b',strong:!!e&&config.strong},config.element)+(e?'　·　'+e.hint:''):'无弱点或抗性　·　选精英或首领测试属性克制'
+    $('#matchup').textContent=a?profileText(a)+(e?'　·　'+e.hint:''):'无弱点或抗性　·　选精英或首领测试属性克制'
    }
    bind('labTarget',v=>{config.target=v;render()});
    for(const key of ['strong','rage','still','safe','fast'])$('#test-'+key).onchange=e=>{config[key]=e.target.checked;render()};

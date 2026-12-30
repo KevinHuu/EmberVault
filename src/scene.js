@@ -76,7 +76,7 @@ function gem(x,y,c,n=0){
  if(n%3===2){box(x-4,y-2,8,4,c);box(x-1,y-3,2,6,'#fff8c1')}
 }
 function drawItem(o){
- const {x,y,kind:k,used}=o;let c=k==='weapon'?'#69dfff':k==='hire'?'#79fff2':k==='forge'?'#73eaf9':k==='chest'&&o.q?inks[o.q]:k==='talent'?inks[o.q||0]:k==='drop'?inks[o.weapon.q]:'#ffca65';
+ const {x,y,kind:k,used}=o;let c=k==='weapon'?'#69dfff':k==='hire'?'#79fff2':k==='chest'&&o.q?inks[o.q]:k==='talent'?inks[o.q||0]:k==='drop'?inks[o.weapon.q]:'#ffca65';
  if(used&&(k==='hire'||k==='drop'))return;
  ellipse(x,y+6,15,4,'#080c1b9f');
  if(!used)glow(x,y-4,25,c+'3d');
@@ -112,12 +112,6 @@ function drawItem(o){
  }else if(k==='talent'){
  masonry(x-12,y,24,7,4);masonry(x-8,y-5,16,8,3);
  if(!used){gem(x,y-15+round(sin(age*3)*2),c,1);glow(x,y-15,14,c+'44')}
- }else if(k==='forge'){
-  masonry(x-15,y,30,8,3);
-  for(let j=0;j<5;j++){
-   const a=age+j*TAU/5;box(x-2+15*cos(a),y-14+6*sin(a),4,4,elements[runes[j]].color)
-  }
-  gem(x,y-12+sin(age*2)*2,c,2);
  }else if(k==='rack'){
  for(let i of [-12,9]){box(x+i-1,y-19,6,26,'#151225');box(x+i,y-18,4,24,'#a46032');box(x+i,y-17,4,2,'#ffbc5a')}
  for(let j=0;j<3;j++)box(x-16,y-16+8*j,32,5,'#67392d');
@@ -180,7 +174,7 @@ function terrain(){
  }
  g.restore();drawFloorEffects();drawDanger();
  if(cleared){
- if(!inHall())for(let d of here.doors){
+ if(stage!==12&&!inHall())for(let d of here.doors){
  const x=clamp(d.x===1?674:d.x===-1?46:412,camX+34,camX+446),y=clamp(d.y===1?357:d.y===-1?77:178,camY+42,camY+250);
  const txt=bossLocked(d)?'首领房 · 还差'+(11-progress())+'室':toBoss(d)?(d.to===bossRoom?'⚠ 首领房':'前往首领房'):rooms[d.to].seen?'返回 '+rooms[d.to].title:'迷雾通道';
  if(!rooms[d.to].seen)for(let i=0;i<15;i++){

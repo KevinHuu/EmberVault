@@ -23,7 +23,7 @@ const elites=[
 let eliteDeck=[];
 function spawnElite(id,x,y,strong=false){
  const elite=elites[id],mult=strong?18:10;
- const base=round(49*(1.24+.081*(stage-1)+.083*(wave-1)+.048*(chapter-1)));
+ const base=round(49*roomHealth());
  const max=base*mult;
  const m={x,y,elite,type:elite.type,profile:profile(elite.affinities.slice(0,strong?3:2)),strong,
    max,hp:max,killScore:base*3*(strong?10:5),r:strong?14:12,
@@ -231,6 +231,6 @@ function drawEliteWarning(){
  box(camX+135,camY+71,210,64,'#060e20f2');
  box(camX+135,camY+71,210,2,eliteColor(target));
  label((strong?'强化精英 · ':'精英 · ')+e.name+'　'+Math.ceil(waveTimer)+' 秒',240,85,10,eliteColor(target));
- label(profileText(target.profile)+'　'+relation(target,p.weapon.element),240,104,8);
+ label(profileText(target.profile)+'　·　'+(strong?'金色宝箱':'紫色宝箱'),240,104,8);
  label(e.hint,240,120,8,'#85eef3')
 }

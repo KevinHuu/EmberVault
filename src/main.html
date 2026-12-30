@@ -291,9 +291,14 @@ h1{font-size:6cqw}p,.guide,kbd{font-size:3.4cqw}.guide{gap:3cqw}
 <button id="full" class="square" aria-label="全屏"><svg viewBox="0 0 16 16"><path d="M1 1h6v2H3v4H1zm8 0h6v6h-2V3H9zM1 9h2v4h4v2H1zm12 0h2v6H9v-2h4z"/></svg></button>
 <button id="pause" class="square" aria-label="暂停" hidden><svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zm6 0h4v12H9z"/></svg></button>
 </div>
-<div id="mobileHint" hidden>沿绿色箭头进入迷雾　·　遇敌自动射击<br>点击右下角释放当前技能</div><div id="status" hidden></div><div class="pad"><div class="stick" id="walk"><i class="center">移动</i></div></div>
+<div id="mobileHint" hidden>沿绿色箭头进入迷雾　·　按住开火可试枪<br>点击右下角释放当前技能</div><div id="status" hidden></div><div class="pad"><div class="stick" id="walk"><i class="center">移动</i></div></div>
 <div id="rangeStats" hidden></div>
 <button id="labEdit" hidden>测试配置 [T]</button>
+<div id="combatBar" hidden>
+ <button id="statsButton" title="角色看板 [C]">角色</button>
+ <button id="autoFire" title="自动开火 [G]" aria-pressed="true">自动开火 · 开</button>
+</div>
+<button id="fire" title="按住开火 [J]" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 0v7m0 10v7M0 12h7m10 0h7"/><circle cx="12" cy="12" r="1.5"/></svg>开火</button>
 <button id="ability" hidden></button>
 <button id="advance" class="pixel gold" hidden>选择战利品　[E]</button>
 <div id="overlay" class="center" hidden></div>

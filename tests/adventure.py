@@ -77,7 +77,8 @@ BEAT_BOSS = """() => {
  if(boss.rank!==2||!Number.isFinite(boss.x+boss.y))throw Error('boss phases');
  damage(boss,{id:-1,dmg:boss.max,c:'#fff'});step(.01);
  for(let n=0;n<180&&mode==='play';n++)step(1/120);
- if(mode!=='end'&&(mode!=='crossing'||progress()!==12))throw Error('map unlock')
+ if(mode!=='play'||!cleared||progress()!==12||near?.q!==4||!near.boss||
+    here.items.filter(o=>o.boss).length!==1)throw Error('boss chest missing');
 }"""
 
 with sync_playwright() as pw:
@@ -102,7 +103,7 @@ with sync_playwright() as pw:
         titles.add(js("themeInfo[chapter].name"))
         if area == 1:
             assert js("mode==='play' && p.skill===0")
-            js("p.weapon={...ammo(2,1),element:'火',runeLevel:3};learnTalent(0)")
+            js("p.weapon=ammo(2,1);learnTalent(0)")
         else:
             assert page.locator(".skillChoice").count() == area
             assert js("Number($('.skillChoice').dataset.skill)") == area - 1
@@ -118,7 +119,6 @@ with sync_playwright() as pw:
             page.click("#equip")
             assert js("p.skill") == area - 1
         assert js("[p.weapon.id,p.weapon.q,p.talents.length]") == [2, 1, 1]
-        assert js("p.weapon.element==='火' && p.weapon.runeLevel===3")
         js("shoot()")
         assert js("shotBuffers[2].duration>0")
         page.keyboard.press("m")
@@ -135,6 +135,16 @@ with sync_playwright() as pw:
         js("tryDoor()")
         page.click("#challenge")
         js(BEAT_BOSS)
+        page.click("#advance")
+        assert js("mode==='loot' && choices.length===3 && choices.every(c=>c.c===inks[4])")
+        if area==5:
+            page.click('[data-i="1"]')
+            assert js("p.weapon.q===4 && here.items.find(o=>o.boss).used")
+            js("p.x=here.items.find(o=>o.boss).x>360?150:565;findNear()")
+        else:
+            page.click("#cancel")
+        page.wait_for_function("near?.kind==='leave'")
+        page.click("#advance")
         print("Passed", area)
         if area < 5:
             page.click("#cross")
@@ -173,23 +183,29 @@ with sync_playwright() as pw:
     assert page.locator(".region:disabled").count() == 4
     page.click("#area1")
     assert js(fresh)
+    page.tap("#autoFire")
+    page.tap("#fire")
+    page.wait_for_function("!autoFire && p.weapon.n<12")
+    page.tap("#statsButton")
+    assert js("mode==='sheet' && document.querySelector('.gear').textContent.includes(guns[0].name)")
+    page.tap("#sheetClose")
+    page.keyboard.press("g")
+    assert js("autoFire && mode==='play'")
     print("Passed restart, death, victory, exit, reload and mobile")
     js((GAME.parent / "tests/combat.js").read_text())
     assert not errors, errors
     print("Passed combat checks")
     js((GAME.parent / "tests/elements.js").read_text())
-    print("Passed elite AI, rewards, elemental reactions and forge")
+    print("Passed elite AI, rewards, elemental reactions and conditions")
     js((GAME.parent / "tests/pursuit.js").read_text(encoding="utf-8"))
     print("Passed 15 elite pursuit sets, rage chains, timing and interrupts")
     js((GAME.parent / "tests/rewards.js").read_text(encoding="utf-8"))
-    print("Passed guaranteed chests, forge upgrades and five masteries")
+    print("Passed chests, traits, controls and difficulty")
     page.tap("#practice")
     page.select_option("#labFamily","1")
     page.select_option("#labGun","17")
     page.select_option("#labGrade","4")
     page.select_option("#labSkill","4")
-    page.select_option("#labRune","水")
-    page.select_option("#labRuneLevel","3")
     page.tap('[data-tab="1"]')
     page.tap('[data-perk="16"]')
     page.tap('[data-tab="2"]')
@@ -197,14 +213,14 @@ with sync_playwright() as pw:
     page.tap("#test-strong")
     page.tap("#test-rage")
     page.tap("#labApply")
-    assert js("lab.rage && mobs[0].enraged && p.weapon.runeLevel===3")
+    assert js("lab.rage && mobs[0].enraged")
     assert js("lab.strong && lab.target==='e1' && p.perks.lightning && p.skill===4 && p.weapon.id===17")
     page.wait_for_function("lab.total>0")
     page.tap("#labEdit")
     page.tap("#labExit")
     page.click("#start")
     page.click("#area1")
-    assert js(fresh) and js("!lab&&!p.weapon.element&&p.freeForge")
+    assert js(fresh) and js("!lab&&!('element' in p.weapon)")
     assert not errors, errors
     print("Passed touch practice configuration and isolation")
     browser.close()

@@ -114,20 +114,20 @@ function draw(){
  for(let i=0;i<p.cap;i++)shield(9+i*12,16,p.shield>i);
  let s=p.weapon,w=guns[s.id];
  gun(s.id,118,14,-.22,w.family===6?.92:1.12,inks[s.q]);
- if(s.element)label(s.element+runeLevel(s),141,9,7,elements[s.element].color);
+
  label(w.name,150,9,8,inks[s.q],'left');
  const ammoText=active(3)?'∞ 无限':s.load>0?(w.family===6?'拉弓中':'装填中'):s.n+' / '+capacity(w);
  label(ammoText,150,20,7,inks[s.q],'left');
  box(201,6,1,16,'#30405a');label(here.title,240,9,8);label(lab?(lab.safe?'无敌测试':'实战测试'):!room?'整备区':stage+'  /  12',240,20,7,'#89e6ed');
  box(277,6,1,16,'#30405a');if(!lab){mini();
- label(cleared?'通道':'第'+wave+'/'+totalWaves+'波',336,9,7,'#94b0ca','left');label(cleared?'开放':(mobs.length+portals.length)+' 只',336,20,8,cleared?'#76efc2':'#ffc960','left');
+ label(cleared?(stage===12?'首领':'通道'):'第'+wave+'/'+totalWaves+'波',336,9,7,'#94b0ca','left');label(cleared?(stage===12?'已击败':'开放'):(mobs.length+portals.length)+' 只',336,20,8,cleared?'#76efc2':'#ffc960','left');
  label('地图',381,9,7,'#94b0ca','left');label(roman[chapter],389,20,9,regionColors[chapter]);
  }else drawPracticeHUD();
  if(mode==='play')updateSkillButton();
  const action=$('#advance');action.hidden=mode!=='play'||!near||!!finish;
  if(!action.hidden){let str=itemTitle(near)+(touch?'':'　[E]');if(action.textContent!==str)action.textContent=str}
  if(innerWidth<=innerHeight){$('#mobileHint').style.visibility=started?'hidden':'visible';
- let txt=here.title+'　'+(cleared?'通道开放':'剩余 '+(mobs.length+portals.length))+'\n'+grades[s.q]+weaponName(s)+'　'+ammoText;
+ let txt=here.title+'　'+(cleared?(stage===12?'首领已击败':'通道开放'):'剩余 '+(mobs.length+portals.length))+'\n'+grades[s.q]+weaponName(s)+'　'+ammoText;
  const attacker=mobs.find(m=>m.pursuit);
  if(attacker)txt+='\n'+pursuitTitle(attacker);
  if($('#status').textContent!==txt)$('#status').textContent=txt
@@ -136,7 +136,7 @@ function draw(){
  if(boss){box(154,32,172,12,'#090f23');box(156,34,168*boss.hp/boss.max,8,'#bd3045');label(lords[chapter]+' '+roman[boss.rank+1]+'　'+profileText(boss.profile),240,38,7)}
  if(!lab&&!room&&!near&&!inHall()&&innerWidth>innerHeight){
  box(116,231,248,17,'#070e20e5');
- const hint=touch?'沿绿色箭头进入迷雾　·　自动锁定射击':'WASD 移动　 空格技能　 E 互动　 M 地图';
+ const hint=touch?'沿绿色箭头进入迷雾　·　按住开火试枪':'WASD 移动　J 开火　G 自动　C 角色';
  label(progress()===11?'首领房已开启　·　沿金色箭头前进':hint,240,239,8,'#ffe6b2')
  }
 }
@@ -152,6 +152,7 @@ function sfx(k){
 }
 
 function resetInput(){
+ firePointer=null;fireTap=false;
  lock=null;aimHint='';
  keys={};left.active=false;left.x=left.y=0;left.pointer=null;
  for(let i of document.querySelectorAll('.stick i'))i.style.transform=''
@@ -163,15 +164,15 @@ function show(state,content=''){
  $('#best').textContent=best;$('#world').hidden=home;$('#mapToggle').hidden=state!=='play'||!!lab;$('#labEdit').hidden=$('#rangeStats').hidden=state!=='play'||!lab;$('#status').hidden=home;$('#aim').hidden=home;
  $('#overlay').hidden=!content;$('#overlay').innerHTML=content?'<div class="panel">'+content+'</div>':'';
  $('#tools').classList.toggle('play',!home);$('#pause').hidden=!['play','pause','atlas','loot'].includes(state);$('#full').hidden=false;
- ability.hidden=state!=='play';$('#advance').hidden=true;
+ $('#combatBar').hidden=$('#fire').hidden=ability.hidden=state!=='play';$('#advance').hidden=true;
  $('.pad').classList.toggle('shown',state==='play');document.body.classList.toggle('touch',touch);$('#mobileHint').hidden=home||!touch||!!lab;
  if(document.activeElement)document.activeElement.blur()
 }
 function btn(id,txt,gold=true){return '<button class="pixel '+(gold?'gold':'')+'" id="'+id+'">'+txt+'</button>'}
 function guide(){
  show('guide','<h1>操作指南</h1><p>首关默认翻滚，每关解锁一个技能。按空格或点击右下角释放。<br>绿色箭头进入迷雾，蓝色箭头返回已探索的房间。</p><div class="guide">'+
- (touch?'<kbd>方向摇杆</kbd>只控制移动，遇敌自动开火<kbd>右下角</kbd>释放装备的技能<kbd>靠近互动</kbd>使用宝箱、祭坛或招募点<kbd>小地图</kbd>点按查看已探索区域':'<kbd>WASD / 方向键</kbd>移动，遇敌自动开火<kbd>空格 / K</kbd>释放技能<kbd>J / R</kbd>空房试射 / 装填<kbd>E</kbd>与附近设施互动<kbd>M / P / F</kbd>地图 / 暂停 / 全屏')+
- '</div><p>每图 0～2 个武器箱。清空 11 室后沿金色箭头挑战首领。<br>第 4、8、11 室有精英。营地与第 6、11 室可附魔。<br>祭坛随机三选一，换枪保留天赋，附魔随武器。<br>阵亡、退出或刷新后，从第一关重新开始。<br>击杀有 0.8% 概率掉落红心，靠近回复 1 点生命。</p>'+btn('back','返回大厅'));
+ (touch?'<kbd>方向摇杆</kbd>移动，按住开火可试枪<kbd>右下角</kbd>释放装备的技能<kbd>靠近互动</kbd>使用宝箱、祭坛或招募点<kbd>小地图</kbd>点按查看已探索区域':'<kbd>WASD / 方向键</kbd>移动，C 看板，G 自动开火<kbd>空格 / K</kbd>释放技能<kbd>J / R</kbd>按住开火 / 装填<kbd>E</kbd>与附近设施互动<kbd>M / P / F</kbd>地图 / 暂停 / 全屏')+
+ '</div><p>每图 0～2 个武器箱。清空 11 室后沿金色箭头挑战首领。<br>第 4、8、11 室有精英。首领必掉金色宝箱。<br>祭坛随机三选一，换枪保留天赋，武器品质与词条固定。<br>阵亡、退出或刷新后，从第一关重新开始。<br>击杀有 0.8% 概率掉落红心，靠近回复 1 点生命。</p>'+btn('back','返回大厅'));
  $('#back').onclick=()=>show('menu')
 }
 function pause(){
@@ -239,8 +240,10 @@ window.addEventListener('keydown',e=>{
   return
  }
  if(mode==='skillConfirm'&&e.code==='Escape'){$('#reselect').click();return}
- if(mode==='forgeConfirm'&&e.code==='Escape'){$('#reselect').click();return}
- if(mode==='forge'&&e.code==='Escape'){show('play');return}
+ if(mode==='sheet'){
+  if(['Escape','KeyC','KeyP'].includes(e.code)&&!e.repeat)show('play');
+  return
+ }
  if(lab&&mode==='play'&&e.code==='KeyT'){practiceMenu();return}
  if(['Space','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
  if(e.repeat)return;unlock();keys[e.code]=true;
@@ -258,6 +261,9 @@ window.addEventListener('keydown',e=>{
  if(mode==='loadout'&&document.querySelector('.catalog'))return;
  if(mode==='loot'||mode==='loadout'){if(/^Digit[1-8]$/.test(e.code))choose(+e.key-1);return}
  if(mode!=='play')return;
+ if(e.code==='KeyC')showSheet();
+ if(e.code==='KeyG')toggleAuto();
+ if(e.code==='KeyJ')fireTap=true;
  if(e.code==='KeyE')interact();
  if(e.code==='Space'||e.code==='KeyK')castSkill();
  if(e.code==='KeyR')reload()

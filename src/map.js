@@ -15,7 +15,12 @@ let wave=0,totalWaves=1,waveTimer=0,portals=[],mobs=[],shots=[],fx=[],texts=[],b
 let keys={},left={x:0,y:0},touch=matchMedia('(pointer:coarse)').matches;
 let rooms=[],here,camX=0,camY=0,ally=null,near=null,menuItem=null,session=0;
 const dxRoom=816,dyRoom=440;
-function weaponName(s){return (s.element?elements[s.element].name+runeLevel(s)+'级·':'')+guns[s.id].name}
+function weaponName(s){return guns[s.id].name}
+// Carry difficulty forward even when stage and wave reset at a chapter boundary.
+const chapterPower=[0,1,1.85,2.55,3.35,4.35];
+function roomHealth(){
+ return chapterPower[chapter]*(1.24+.081*(stage-1)+.083*(wave-1))
+}
 function roomCamera(){
  camX=clamp(round(p.x-240),0,240);
  camY=clamp(round(p.y-155),0,120)
@@ -78,7 +83,7 @@ function begin(){
  createHero();startMap()
 }
 function createHero(){
- p={x:360,y:215,r:7,crystals:{},freeForge:true,speed:111,hp:6,max:6,shield:2,cap:2,regen:0,inv:0,roll:0,skill:0,cooldowns:[],activeUntil:0,a:.16,weapon:ammo(0),power:1,velocity:1,critAmp:1.8,rate:1,crit:.06,talents:[],perks:{},heat:0,lastShot:-Infinity,pierce:0,reload:1};
+ p={x:360,y:215,r:7,speed:111,hp:6,max:6,shield:2,cap:2,regen:0,inv:0,roll:0,skill:0,cooldowns:[],activeUntil:0,a:.16,weapon:ammo(0),power:1,velocity:1,critAmp:1.8,rate:1,crit:.06,talents:[],perks:{},heat:0,lastShot:-Infinity,pierce:0,reload:1};
 }
 function buildRoom(col,row,id){
  room=id;
@@ -100,7 +105,6 @@ function enter(id){
  here=rooms[id];room=id;T=here.theme;blocks=here.blocks;cleared=here.done;
  if(!here.seen){
  here.seen=true;here.stage=id===bossRoom?12:id?progress()+1:0;const titles=titlesFor();here.title=id?(here.stage===12?titles[12]:deck.pop()):titles[0];
- if([0,6,11].includes(here.stage))here.items.push({kind:'forge',x:id?288:360,y:id?215:182});
  const kind=weaponStages.has(here.stage)?'weapon':rewardsByStage.get(here.stage);if(kind)here.items.push({kind,x:360,y:215})
  }
  traces=[];p.streakTarget=null;stage=here.stage;hazards=[];slow=0;glacier=3.6;
@@ -132,15 +136,13 @@ function spawn(c,x,y){
  if(c==='!')return spawnElite(here.eliteId,x,y,stage===11);
  const [type,hp,speed,r]=chapter>=3?realmRosters[chapter-3][c]:chapter===2?iceStats[c]:({s:['slime',32,30,7],b:['bat',23,49,7],m:['skull',50,30,8],k:['knight',85,35,8],K:['king',2630,40,16],a:['venom',55,26,8],f:['frost',48,31,8],d:['marksman',52,25,8],u:['summoner',71,23,8],
  w:['spider',30,55,7],g:['golem',108,20,9],r:['wisp',42,34,7],i:['imp',49,38,8],h:['healer',55,27,8],t:['mite',16,58,5]})[c];
- const scale=carried?1.08+Math.min(.28,p.talents.length*.05):1;
- const factor=1.24+.081*(stage-1)+.083*(wave-1)+.048*(chapter-1);
  const boss=c==='K';
- let max=round(scale*(boss?hp:hp*factor));
- mobs.push({type,x,y,r,max,hp:max,boss,profile:boss?bossProfiles[chapter]:null,rank:0,pulse:4,speed:(speed+stage*1.14)*(1.11+.02*(chapter-1)+.011*stage),cd:rand(.62,1.32),a:0,tell:0,rush:0,hit:0,t:rand(0,6),phase:0,side:pick([-1,1])})
+ const max=round(hp*(boss?1+(chapter-1)*.28:roomHealth()));
+ mobs.push({type,x,y,r,max,hp:max,boss,profile:boss?bossProfiles[chapter]:null,rank:0,pulse:4,speed:(speed+stage*1.14)*(1.11+.065*(chapter-1)+.011*stage),cd:rand(.62,1.32),a:0,tell:0,rush:0,hit:0,t:rand(0,6),phase:0,side:pick([-1,1])})
 }
 function inHall(){return p.x<21||p.x>699||p.y<65||p.y>368}
 function walkMap(dx,dy){
- if(!cleared){move(p,dx,dy);roomCamera();return}
+ if(!cleared||stage===12){move(p,dx,dy);roomCamera();return}
  const open=(x,y)=>here.doors.some(d=>d.x===x&&d.y===y&&!bossLocked(d));
  if(!inHall()){
  const x=p.x+dx,y=p.y+dy;
@@ -164,6 +166,10 @@ function walkMap(dx,dy){
 }
 function findNear(){
  near=null;
+ if(stage===12&&cleared&&!lab){
+  near=here.items.find(o=>o.boss&&!o.used)||here.items.find(o=>o.kind==='drop'&&dist(o,p)<38)||{kind:'leave'};
+  return
+ }
  if(cleared&&!inHall())for(let o of here.items){
  if(o.used||dist(p,o)>38)continue;
  if(!near||dist(p,o)<dist(p,near))near=o
@@ -171,7 +177,13 @@ function findNear(){
 }
 function clearRoom(){
  here.done=cleared=true;shots=shots.filter(b=>!b.bad);hazards=[];slow=0;score+=stage*125;sfx('win');save();
- if(stage===12){score+=p.hp*100;finish=1.4;burst(p.x,p.y,'#ffd259',50,140);return}
+ if(stage===12){
+  score+=p.hp*100;
+  const chest=here.items.find(o=>o.boss);
+  burst(chest.x,chest.y,'#ffd259',50,140);
+  float(p.x,p.y-23,'首领已击败 · 开启金色宝箱','#ffd259');
+  findNear();save();return
+ }
  if([3,6,9,11].includes(stage))p.hp=Math.min(p.max,p.hp+(stage===11?2:1));
  p.shield=p.cap;p.regen=0;
  for(let o of here.items)burst(o.x,o.y,'#ffcf64',16);
@@ -208,42 +220,36 @@ const talents=[
  ['星轨加速','弹速提高 35%，伤害提高 12%','#6bdfff',()=>{p.velocity*=1.35;p.power*=1.12}],
  ['致命一击','暴击伤害提升至 2.5 倍，暴击率增加 10 个百分点','#ffc278',()=>{p.critAmp=2.5;p.crit+=.1}]
 ];
-function eliteChestChoices(o){
- const current=p.weapon,q=o.q,color=inks[q];
- // Roll only once. Backing out or revisiting must not reroll either weapon.
- if(!o.pool){
-  const [a,b]=shuffle(categories.map((_,i)=>i));
-  o.pool=[a,b].map(f=>pick(guns.map((w,i)=>w.family===f?i:-1).filter(i=>i>=0)))
- }
- function claim(){
-  o.used=true;awardCrystal(o.crystal,1);burst(o.x,o.y,color,22)
- }
- const quality=Math.min(4,Math.max(current.q+1,q));
- const keep={name:'精炼当前武器',c:inks[quality],gun:current.id,
-  desc:current.q===4?'武器伤害提高 20%':'提升到'+grades[quality]+'，保留附魔',
-  info:grades[quality]+weaponName(current),apply(){
-   if(current.q===4)p.power*=1.2;else current.q=quality;
-   claim()
-  }};
- return [keep,...o.pool.map(id=>{
-  const weapon=ammo(id,q),w=guns[id];
-  return {name:grades[q]+w.name,c:color,gun:id,desc:'换装，旧武器留在地上',
+function treasureChoices(o){
+ // A chest keeps its original three distinct families across reopenings.
+ o.pool??=shuffle(categories.map((_,i)=>i)).slice(0,3).map(f=>pick(guns.map((w,i)=>i).filter(i=>guns[i].family===f)));
+ return o.pool.map(id=>{
+  const weapon=ammo(id,o.q),w=guns[id];
+  return {name:grades[o.q]+w.name,c:inks[o.q],gun:id,desc:w.desc,
    info:categories[w.family]+' · 伤害 '+powerOf(weapon)+(w.count>1?'×'+w.count:'')+' · 弹量 '+capacity(w),
    apply(){
-    claim();here.items.push({kind:'drop',x:o.x,y:o.y,weapon:current});
-    p.weapon=weapon;p.streakTarget=null;p.lastShot=-Infinity;ensureAmmo()
+    o.used=true;burst(o.x,o.y,inks[o.q],22);
+    // Leave the exit action available if the boss fell at the player's feet.
+    const spot=o.boss&&dist(o,p)<40?rewardSpot(p):o;
+    here.items.push({kind:'drop',x:spot.x,y:spot.y,weapon:p.weapon});
+    equipWeapon(weapon)
    }}
- })]
+ })
+}
+function equipWeapon(next){
+ p.weapon=next;p.streakTarget=null;p.lastShot=-Infinity;lock=null;ensureAmmo()
 }
 function itemTitle(o){
+ if(o.kind==='leave')return chapter===5?'结算本局':'前往'+areas[chapter+1];
+ if(o.boss)return '开启金色首领宝箱';
  if(o.kind==='chest'&&o.q)return '开启'+grades[o.q]+'精英宝箱';
- return o.kind==='forge'?'附魔台':o.kind==='drop'?'拾取 '+grades[o.weapon.q]+weaponName(o.weapon):o.kind==='weapon'?'开启武器箱':o.kind==='hire'?(ally?'升级佣兵':'招募佣兵'):o.kind==='talent'?grades[o.q||0]+'天赋祭坛':'开启宝箱'
+ return o.kind==='drop'?'拾取 '+grades[o.weapon.q]+weaponName(o.weapon):o.kind==='weapon'?'开启武器箱':o.kind==='hire'?(ally?'升级佣兵':'招募佣兵'):o.kind==='talent'?grades[o.q||0]+'天赋祭坛':'开启宝箱'
 }
 function interact(){
  if(!near||near.used||mode!=='play'||finish)return;
  const o=menuItem=near;let kind=o.kind;
  let title=itemTitle(o),sub='';
- if(kind==='forge')return forge();
+ if(kind==='leave')return endGame(true);
  if(kind==='weapon'){
  const weapon=ammo(ri(0,guns.length-1),rollGrade());
  o.used=true;
@@ -257,15 +263,14 @@ function interact(){
  sub='当前为'+grades[cur.q]+weaponName(cur)+'，伤害 '+powerOf(cur)+(guns[cur.id].count>1?'×'+guns[cur.id].count:'')+'<br>拾取后旧武器留在地上，天赋保留';
  choices=[{name:grades[next.q]+weaponName(next),desc:w.desc,c:inks[next.q],gun:next.id,
  info:categories[w.family]+'　伤害 '+powerOf(next)+(w.count>1?'×'+w.count:'')+'　弹量 '+next.n+'/'+capacity(w),
- apply(){p.weapon=next;o.weapon=cur;p.streakTarget=null;p.lastShot=-Infinity;ensureAmmo()}}]
+ apply(){o.weapon=cur;equipWeapon(next)}}]
  }else if(kind==='chest'&&o.q){
- title=grades[o.q]+'精英宝箱';
- sub='三选一，另得 '+o.crystal+'晶石 × 1<br>当前装备　'+grades[p.weapon.q]+weaponName(p.weapon);
- choices=eliteChestChoices(o)
+ title=grades[o.q]+(o.boss?'首领宝箱':'精英宝箱');
+ sub='三选一 · 当前装备　'+grades[p.weapon.q]+weaponName(p.weapon)+'<br>换装后旧武器留在地上';
+ choices=treasureChoices(o)
  }else if(kind==='chest'){
- const s=p.weapon,q=Math.min(4,s.q+1);
- sub='选择一件强化品，当前武器为'+grades[s.q]+guns[s.id].name;
- choices=[{name:'淬火晶石',desc:q>s.q?'当前武器提升一个品质':'武器伤害提高 20%',c:inks[q],gun:s.id,info:grades[q]+guns[s.id].name,apply(){if(s.q<4)s.q++;else p.power*=1.2;o.used=true}},
+ sub='选择一件补给';
+ choices=[{name:'护盾电池',desc:'护盾上限 +1，补满护盾',c:'#84dfff',tal:2,info:'护盾上限 '+p.cap+' → '+(p.cap+1),apply(){p.shield=++p.cap;o.used=true}},
  {name:'急救包',desc:'恢复 4 点生命，补满护盾',c:'#ff8482',tal:0,info:'生命 '+p.hp+' / '+p.max,apply(){p.hp=Math.min(p.max,p.hp+4);p.shield=p.cap;o.used=true}},
  {name:'加速装置',desc:'射速提高 15%，装填加快 20%',c:'#8aecfe',tal:1,info:'本局强化',apply(){p.rate*=1.15;p.reload*=.8;o.used=true}}]
  }else if(kind==='hire'){
@@ -290,6 +295,10 @@ function interact(){
 function cards(title,sub){
  show('loot','<h1>'+title+'</h1><p>'+sub+'</p><div class="cards row">'+choices.map((v,i)=>'<button class="card" data-i="'+i+'" style="--quality:'+v.c+'"><canvas width="54" height="30"></canvas><b>'+v.name+'</b><span>'+v.desc+'</span><small>'+v.info+'</small></button>').join('')+'</div><div class="row controls">'+btn('cancel','暂时离开',false)+'</div>');
  $('#cancel').onclick=()=>show('play');
+ if(menuItem?.boss){
+  $('#cancel').textContent='保留当前武器';
+  $('#cancel').onclick=()=>{menuItem.used=true;show('play');findNear()}
+ }
  document.querySelectorAll('.card').forEach((el,i)=>{
  let v=choices[i];el.onclick=()=>choose(i);
  g=el.querySelector('canvas').getContext('2d');glow(27,15,15,v.c+'60');

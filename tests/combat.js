@@ -47,7 +47,7 @@
   // Compare mirrored rolls on the real fire path, including every pellet.
   const originalSniper=[91,163,64,105,139,107,68,193];
   for(const [i,w] of guns.entries()){
-   if(w.family===5)check(w.dmg===round(originalSniper[w.variant]*.7),'sniper '+w.name);
+   if(w.family===5)check(w.dmg===round(round(originalSniper[w.variant]*.7)*.8)&&w.pierce<=5,'sniper '+w.name);
    const angles=roll=>{
     Math.random=()=>roll;p.weapon=ammo(i);fire();
     check(shots.every(b=>Math.abs(Math.hypot(b.dx,b.dy)-w.spd)<1e-6),'speed '+w.name);

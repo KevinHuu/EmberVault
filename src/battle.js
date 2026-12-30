@@ -1,10 +1,13 @@
+function waveCount(){
+ return stage===1&&chapter===1?1:stage>=Math.max(4,8-chapter)?3:2
+}
 function encounter(){
  if(!stage)return [];
  if(stage===12)return [['','Kbb','KHM','Kba','Kce','Kbf'][chapter]];
  const base=chapter===1?waves:polarWaves;
  const i=Math.min(7,stage),packs=chapter>2?realmPacks[chapter-3]:base[i];
- const count=stage===1?1:stage>=7||(stage>=6&&chapter>1)?3:2;
- const size=8+Math.floor(stage/5)+(chapter>=4?1:0);
+ const count=waveCount();
+ const size=7+chapter+Math.floor(stage/5);
  return Array.from({length:count},(_,k)=>{
  let s=chapter>2?packs[Math.min(3,Math.floor(stage/3)+k)]:packs[k%packs.length];
  const extras=chapter===1?'bsws':chapter===2?'HMHM':['aabd','cab','bad'][chapter-3];

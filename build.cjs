@@ -20,6 +20,7 @@ const scripts = [
   "elites.js",
   "pursuit.js",
   "practice.js",
+  "controls.js",
   "ui.js",
   "atlas.js"
 ];

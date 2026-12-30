@@ -23,7 +23,8 @@ function burst(x,y,c,n=8,v=65){
  for(let i=0;i<n;i++){let a=rand(0,TAU),s=rand(v*.2,v);fx.push({x,y,dx:cos(a)*s,dy:sin(a)*s,c,life:rand(.11,.42),size:ri(1,3)})}
 }
 function float(x,y,str,c){texts.push({x,y,str,c,life:.7})}
-function reload(){const s=p.weapon,w=guns[s.id];if(s.load<=0&&s.n<capacity(w)&&!active(3)){s.load=w.reload*p.reload/(w.family===6?p.rate:1);sfx('click')}}
+function reloadTime(w){return w.reload*p.reload/(w.family===6?p.rate:1)}
+function reload(){const s=p.weapon,w=guns[s.id];if(s.load<=0&&s.n<capacity(w)&&!active(3)){s.load=reloadTime(w);sfx('click')}}
 function vector(){
  let x=left.x+Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft)),y=left.y+Number(!!(keys.KeyS||keys.ArrowDown))-Number(!!(keys.KeyW||keys.ArrowUp)),n=Math.max(1,Math.hypot(x,y));return [x/n,y/n]
 }
@@ -66,12 +67,12 @@ function damage(m,b){
  if(m.hp<=0||m.buried)return;
  if(m.illusion){m.hp=0;burst(m.x,m.y,'#e090ff');return}
  if(lab){lab.total+=Math.min(b.dmg,m.hp);lab.first??=session;lab.last=session}
- m.hp-=b.dmg;m.hit=.045;if(b.chill&&!m.boss)m.chill=.85;
+ m.hp-=b.dmg;m.hit=.045;
  if(m.elite&&m.hp>0&&m.hp<=m.max/2)enrageElite(m);
- burst(m.x,m.y,b.c,4);float(m.x+ri(-5,5),m.y-13,(b.crit?'✦':'')+b.dmg,b.crit?'#ffd251':b.affinity>1?'#7bffb4':b.affinity<1?'#9aacc2':'#fff4cf');
+ burst(m.x,m.y,b.c,4);float(m.x+ri(-5,5),m.y-13,(b.crit?'✦':'')+b.dmg,b.crit?'#ffd251':'#fff4cf');
  if(m.hp<=0){
  if(m.elite)eliteReward(m);
- if(m.boss&&!lab)awardCrystal(m.profile.resist[0],3);
+ if(m.boss&&!lab)here.items.push({kind:'chest',boss:true,q:4,x:m.x,y:m.y});
  kills++;if(!lab&&!m.elite&&!m.boss&&Math.random()<.008)here.hearts.push({x:m.x,y:m.y});
  if(p.drain!=null&&++p.drain%8===0&&p.hp<p.max){p.hp++;float(p.x,p.y-18,'生命 +1','#94ffd0')}
  if(b.direct||b.id===-1)rewardKill();
@@ -256,9 +257,9 @@ function step(dt){
   if(m.pursuit)cancelPursuit(m);
   m.hit-=dt;m.vx=m.vy=0;continue
  }
- const reduction=Math.max(m.wetUntil>session?(m.wetPower??.2):0,m.frostUntil>session?m.frostPower:0,m.chill>0?.35:0);
+ const reduction=Math.max(m.wetUntil>session?.2:0,m.frostUntil>session?m.frostPower:0);
  const factor=1-reduction*(m.boss?.5:m.elite?(m.strong?.5:.7):1);
- if(m.chill>0)m.chill-=dt;
+
  enemy(m,m.pursuit?dt:dt*factor);
  if(dt>0){
  const k=m.vx===undefined||m.rush>0?1:1-Math.exp(-dt*36);
@@ -267,14 +268,11 @@ function step(dt){
  }
  }
  if(finish)return;
- if(mobs.length&&!active(2)){
- acquire();
- if(lock)shoot()
- }else{
- lock=null;aimHint='';
- if(x||y)p.a=Math.atan2(y,x);
- if(cleared&&keys.KeyJ)shoot()
- }
+ if(mobs.length&&!active(2))acquire();
+ else {lock=null;aimHint=''}
+ if(!lock&&(x||y))p.a=Math.atan2(y,x);
+ if((lock&&autoFire)||keys.KeyJ||firePointer!==null||fireTap)shoot();
+ fireTap=false;
  for(let b of shots)bullet(b,dt);
  shots=shots.filter(b=>b.life>0);mobs=mobs.filter(m=>m.hp>0&&(!m.parent||m.parent.hp>0));
  if(lock&&lock.hp<=0)lock=null;

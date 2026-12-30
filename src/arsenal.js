@@ -25,14 +25,13 @@ for(let v=0;v<8;v++)for(let f=0;f<8;f++){
  const base=guns[f],name=modelNames[f][v],family=f,variant=v;
  if(!v){Object.assign(base,{family,variant});continue}
  const [d,ms,mag,count=1]=models[f][v-1],delay=ms/1000;
- const desc=['','重弹破甲，额外穿透 1 个目标','密集齐射，覆盖近距离','精密瞄具，暴击率 +18%','高速弹道，额外穿透 2 个目标','命中普通敌人减速 35%','轻量弹仓，快速装填','重击，暴击率 +10%'][v];
- guns.push({...base,family,variant,name,desc,mag,delay,dmg:d,count,spread:count===1?0:f===1?(v===4?.057:.105):count===2?.16:.13,
+ guns.push({...base,family,variant,name,mag,delay,dmg:d,count,spread:count===1?0:f===1?(v===4?.057:.105):count===2?.16:.13,
  len:base.len+[0,2,-1,0,3,1,-2,3][v],reload:f===6?delay:base.reload*[1,1.2,1,.9,1.1,1,.66,1.23][v],
  life:v===4?2:base.life,spd:round(base.spd*[1,.94,1,1.08,1.36,1,1.05,.94][v]),pierce:(base.pierce||0)+(v===4?2:v===1?1:0),chill:v===5,crit:v===3?.18:v===7?.1:0})
 }
 // Maximum angular deviation in degrees, in the same order as categories.
 // Sample each projectile independently, on top of its fixed spread pattern.
-const deviationDegrees=[2.2,3.2,1.8,3,3.5,.8,1.6,1.3];
+const deviationDegrees=[3.4,4.8,2.9,5.6,5.2,1.65,2.4,2.1];
 function shotAngle(w,aim){
  const limit=deviationDegrees[w.family]*PI/180;
  return aim+rand(-limit,limit)
@@ -42,7 +41,32 @@ const tunedDamage={绯红大弓:50,幽林长弓:21,赤潮重炮:23,碎星短铳:
  蜂群散射:10,风羽弓:32,霜铃弓:36,霜花喷筒:14,长风猎枪:24};
 for(const w of guns){
  if(w!==guns[0])w.dmg=tunedDamage[w.name]??round(w.dmg*(w.family===6&&w.count>2?1.34:1.14));
- if(w.family===5)w.dmg=round(w.dmg*.7);
+ if(w.family===3)w.dmg=round(w.dmg*.8);
+ if(w.family===5){w.dmg=round(round(w.dmg*.7)*.8);w.pierce-=5}
+}
+// Every model pairs one family effect with a fixed mechanism.
+const familyTraits=[
+ ['收割','目标生命低于 30% 时增伤 20%'],
+ ['贴身','飞行 85 像素内增伤 18%'],
+ ['先手','对满血目标增伤 15%'],
+ ['压制','弹匣末段 25% 子弹穿透 +1'],
+ ['游击','移动射击增伤 12%'],
+ ['远瞄','飞行超过 200 像素增伤 10%'],
+ ['破阵','对精英和首领增伤 12%'],
+ ['贯穿','穿透后续目标增伤 20%']
+];
+const modelTraits=[
+ ['快装','装填时间 −10%'],['重芯','额外穿透 1 个目标'],
+ ['水压','齐射使目标潮湿 3 秒，减速 20%'],['准星','暴击率 +18%'],
+ ['长管','弹速 +36%，额外穿透 2 个目标'],['霜芯','减速 35%，叠 5 层冻结'],
+ ['轻匣','装填时间 −34%'],['重击','暴击率 +10%']
+];
+for(const w of guns){
+ if(!w.variant)w.reload*=.9;
+ if(w.variant===6&&w.family===6)w.reload*=.66;
+ const [a,b]=familyTraits[w.family],[c,d]=modelTraits[w.variant];
+ w.trait=a+' · '+c;
+ w.desc=w.trait+'｜'+b+'，'+d
 }
 function rollGrade(){
  const x=Math.random();return x<.5?0:x<.77?1:x<.91?2:x<.98?3:4

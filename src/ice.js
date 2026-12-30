@@ -1,4 +1,4 @@
-let chapter=1,carried=false;
+let chapter=1;
 const areas=['','余烬地牢','霜镜星港','蚀日神庭','萤潮菌海','虚空钟塔'];
 const polarNames=['北极星码头','冷却阵列','零度船坞','静海冰穹','浮冰前哨','星轨平台','蓝晶峡湾','极光瞭台','冻星枢纽','极光引擎','倒影长桥','冰封观测站','极夜之眼'];
 const polarWaves=[[],['HHMRBC'],['CCRHMB','HHDMC'],['PMHDR','CCMHRH'],['HPMDBL','BMDHCR'],['RLCMBH','PDHDCM'],['HMPBLC','MRPCDH','HBHMC'],['PRLDMH','BMHRCD','PLCHMR'],['K']];
@@ -186,9 +186,9 @@ function polarEnemy(m,dt){
 }
 function crossRealm(){
  if(mode!=='crossing'||chapter>=5||stage!==12||progress()!==12||p.hp<=0)return;
- chapter++;carried=true;
+ chapter++;
  Object.assign(p,{x:360,y:215,hp:p.max,shield:p.cap,inv:1,regen:0,a:.16});
- p.weapon={...ammo(p.weapon.id,p.weapon.q),element:p.weapon.element,runeLevel:runeLevel(p.weapon)};
+ p.weapon=ammo(p.weapon.id,p.weapon.q);
  if(ally)ally.hp=ally.max;
  startMap()
 }
