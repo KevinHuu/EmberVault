@@ -256,7 +256,7 @@ function step(dt){
   if(m.pursuit)cancelPursuit(m);
   m.hit-=dt;m.vx=m.vy=0;continue
  }
- const reduction=Math.max(m.wetUntil>session?.2:0,m.frostUntil>session?m.frostPower:0,m.chill>0?.35:0);
+ const reduction=Math.max(m.wetUntil>session?(m.wetPower??.2):0,m.frostUntil>session?m.frostPower:0,m.chill>0?.35:0);
  const factor=1-reduction*(m.boss?.5:m.elite?(m.strong?.5:.7):1);
  if(m.chill>0)m.chill-=dt;
  enemy(m,m.pursuit?dt:dt*factor);

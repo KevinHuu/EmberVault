@@ -22,7 +22,7 @@ function applyPractice(config){
  const floor=buildRoom(0,0,0);
  floor.seen=true;floor.title='试炼场';floor.stage=key==='b'?12:lab.strong&&key==='e'?11:4;
  floor.pack=[];rooms=[floor];
- p.x=280;p.weapon={...ammo(lab.gun,lab.grade),element:lab.element};
+ p.x=280;p.weapon={...ammo(lab.gun,lab.grade),element:lab.element,runeLevel:runeLevel(lab)};
  for(const i of lab.talents)learnTalent(i);
  enter(0);cleared=false;started=true;
  // Match the last wave of rooms 4 and 11 when testing elites.
@@ -100,7 +100,8 @@ function practiceMenu(){
     '<label>武器型号<select id="labGun"></select></label>'+
     '<label>武器品质<select id="labGrade">'+optionList(grades.map((s,i)=>[i,s]),config.grade)+'</select></label>'+
     '<label>附魔<select id="labRune">'+optionList([['','无附魔'],...runes.map(k=>[k,k+' · '+elements[k].name])],config.element)+'</select></label>'+
-    '<label class="wide">主动技能<select id="labSkill">'+optionList(skills.map((s,i)=>[i,s.name+'　'+s.cd+' 秒']),config.skill)+'</select></label></div>'+
+    '<label>附魔等级<select id="labRuneLevel">'+optionList([[1,'1 级'],[2,'2 级'],[3,'3 级 · 满级']],config.runeLevel||1)+'</select></label>'+
+    '<label>主动技能<select id="labSkill">'+optionList(skills.map((s,i)=>[i,s.name+'　'+s.cd+' 秒']),config.skill)+'</select></label></div>'+
     '<div id="loadHelp"></div><div class="kitShortcuts">反应搭配'+reactionKits.map(([name],i)=>
      '<button data-kit="'+i+'">'+name+'</button>').join('')+'</div>';
    for(const button of pane.querySelectorAll('[data-kit]'))button.onclick=()=>{
@@ -118,11 +119,13 @@ function practiceMenu(){
     const stats=['基础伤害 '+round(w.dmg*(1+config.grade*.24))+' × '+(w.count||1),'弹匣 '+w.mag,
      '间隔 '+w.delay+' 秒','偏移 ±'+deviationDegrees[w.family]+'°'];
     $('#gunStats').innerHTML=stats.map(value=>'<span>'+value+'</span>').join('　');
-    $('#loadHelp').textContent=(r?r.desc+'。':'')+skills[config.skill].desc;
+    $('#labRuneLevel').disabled=!r;
+    const details=r?Array.from({length:runeLevel(config)},(_,i)=>runeDetail(config.element,i+1)).join('。')+'。':'';
+    $('#loadHelp').textContent=details+skills[config.skill].desc;
     g=$('#gunPreview').getContext('2d');g.clearRect(0,0,82,38);gun(config.gun,29,20,-.16,1.8,c);g=ctx
    }
    bind('labFamily',v=>{config.gun=+v;render()});
-   for(const [id,key] of [['labGun','gun'],['labGrade','grade'],['labSkill','skill'],['labRune','element']])
+   for(const [id,key] of [['labGun','gun'],['labGrade','grade'],['labSkill','skill'],['labRune','element'],['labRuneLevel','runeLevel']])
     bind(id,v=>{config[key]=key==='element'?v:+v;render()});
    render()
   }else if(index===1){

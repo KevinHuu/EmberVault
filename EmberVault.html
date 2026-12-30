@@ -638,7 +638,7 @@ let wave=0,totalWaves=1,waveTimer=0,portals=[],mobs=[],shots=[],fx=[],texts=[],b
 let keys={},left={x:0,y:0},touch=matchMedia('(pointer:coarse)').matches;
 let rooms=[],here,camX=0,camY=0,ally=null,near=null,menuItem=null,session=0;
 const dxRoom=816,dyRoom=440;
-function weaponName(s){return (s.element?elements[s.element].name+'·':'')+guns[s.id].name}
+function weaponName(s){return (s.element?elements[s.element].name+runeLevel(s)+'级·':'')+guns[s.id].name}
 function roomCamera(){
  camX=clamp(round(p.x-240),0,240);
  camY=clamp(round(p.y-155),0,120)
@@ -831,11 +831,39 @@ const talents=[
  ['星轨加速','弹速提高 35%，伤害提高 12%','#6bdfff',()=>{p.velocity*=1.35;p.power*=1.12}],
  ['致命一击','暴击伤害提升至 2.5 倍，暴击率增加 10 个百分点','#ffc278',()=>{p.critAmp=2.5;p.crit+=.1}]
 ];
+function eliteChestChoices(o){
+ const current=p.weapon,q=o.q,color=inks[q];
+ // Roll only once. Backing out or revisiting must not reroll either weapon.
+ if(!o.pool){
+  const [a,b]=shuffle(categories.map((_,i)=>i));
+  o.pool=[a,b].map(f=>pick(guns.map((w,i)=>w.family===f?i:-1).filter(i=>i>=0)))
+ }
+ function claim(){
+  o.used=true;awardCrystal(o.crystal,1);burst(o.x,o.y,color,22)
+ }
+ const quality=Math.min(4,Math.max(current.q+1,q));
+ const keep={name:'精炼当前武器',c:inks[quality],gun:current.id,
+  desc:current.q===4?'武器伤害提高 20%':'提升到'+grades[quality]+'，保留附魔',
+  info:grades[quality]+weaponName(current),apply(){
+   if(current.q===4)p.power*=1.2;else current.q=quality;
+   claim()
+  }};
+ return [keep,...o.pool.map(id=>{
+  const weapon=ammo(id,q),w=guns[id];
+  return {name:grades[q]+w.name,c:color,gun:id,desc:'换装，旧武器留在地上',
+   info:categories[w.family]+' · 伤害 '+powerOf(weapon)+(w.count>1?'×'+w.count:'')+' · 弹量 '+capacity(w),
+   apply(){
+    claim();here.items.push({kind:'drop',x:o.x,y:o.y,weapon:current});
+    p.weapon=weapon;p.streakTarget=null;p.lastShot=-Infinity;ensureAmmo()
+   }}
+ })]
+}
 function itemTitle(o){
+ if(o.kind==='chest'&&o.q)return '开启'+grades[o.q]+'精英宝箱';
  return o.kind==='forge'?'附魔台':o.kind==='drop'?'拾取 '+grades[o.weapon.q]+weaponName(o.weapon):o.kind==='weapon'?'开启武器箱':o.kind==='hire'?(ally?'升级佣兵':'招募佣兵'):o.kind==='talent'?grades[o.q||0]+'天赋祭坛':'开启宝箱'
 }
 function interact(){
- if(!near||mode!=='play'||finish)return;
+ if(!near||near.used||mode!=='play'||finish)return;
  const o=menuItem=near;let kind=o.kind;
  let title=itemTitle(o),sub='';
  if(kind==='forge')return forge();
@@ -853,6 +881,10 @@ function interact(){
  choices=[{name:grades[next.q]+weaponName(next),desc:w.desc,c:inks[next.q],gun:next.id,
  info:categories[w.family]+'　伤害 '+powerOf(next)+(w.count>1?'×'+w.count:'')+'　弹量 '+next.n+'/'+capacity(w),
  apply(){p.weapon=next;o.weapon=cur;p.streakTarget=null;p.lastShot=-Infinity;ensureAmmo()}}]
+ }else if(kind==='chest'&&o.q){
+ title=grades[o.q]+'精英宝箱';
+ sub='三选一，另得 '+o.crystal+'晶石 × 1<br>当前装备　'+grades[p.weapon.q]+weaponName(p.weapon);
+ choices=eliteChestChoices(o)
  }else if(kind==='chest'){
  const s=p.weapon,q=Math.min(4,s.q+1);
  sub='选择一件强化品，当前武器为'+grades[s.q]+guns[s.id].name;
@@ -977,7 +1009,7 @@ function gem(x,y,c,n=0){
  if(n%3===2){box(x-4,y-2,8,4,c);box(x-1,y-3,2,6,'#fff8c1')}
 }
 function drawItem(o){
- const {x,y,kind:k,used}=o;let c=k==='weapon'?'#69dfff':k==='hire'?'#79fff2':k==='forge'?'#73eaf9':k==='talent'?inks[o.q||0]:k==='drop'?inks[o.weapon.q]:'#ffca65';
+ const {x,y,kind:k,used}=o;let c=k==='weapon'?'#69dfff':k==='hire'?'#79fff2':k==='forge'?'#73eaf9':k==='chest'&&o.q?inks[o.q]:k==='talent'?inks[o.q||0]:k==='drop'?inks[o.weapon.q]:'#ffca65';
  if(used&&(k==='hire'||k==='drop'))return;
  ellipse(x,y+6,15,4,'#080c1b9f');
  if(!used)glow(x,y-4,25,c+'3d');
@@ -996,6 +1028,17 @@ function drawItem(o){
  box(x-13,y-10,26,17,'#110f20');box(x-11,y-11,22,15,'#8a3d22');box(x-11,y-10,22,5,'#ec8635');box(x-11,y-9,22,1,'#ffcd6e');
  for(let i of [-10,7]){box(x+i,y-10,3,15,'#ffb23e');box(x+i,y-8,2,3,'#ffeb87')}
  box(x-12,y-3,24,2,'#421c20');box(x-3,y-4,6,6,'#ffdf6a');box(x-1,y-3,2,3,'#241a23');
+ if(o.q&&!used){
+  const pulse=round(sin(age*3)*2);
+  glow(x,y-7,29,c+'66');
+  box(x-11,y-10,22,6,o.q===4?'#aa581c':'#632db2');
+  box(x-11,y-10,22,2,c);box(x-3,y-5,6,7,c);box(x-1,y-4,2,3,'#fff4c2');
+  for(const side of [-1,1]){
+   box(x+side*9-1,y-10,3,16,c);
+   box(x+side*15-2,y-12+pulse,5,1,c);box(x+side*15,y-14+pulse,1,5,'#fff');
+  }
+  gem(x,y-20+pulse,c,2)
+ }
  if(used){box(x-11,y-9,22,7,'#321e29');box(x-10,y-4,20,1,'#805235')}
  }else if(k==='hire'){
  mercSprite(x,y+6,ally?.id??0,0);gun(team[ally?.id??0].gun,x+1,y,-.14,.85,c);box(x-1,y-23,3,6,'#ffea75');box(x-1,y-16,3,2,'#ffea75')
@@ -1300,7 +1343,7 @@ function crossRealm(){
  if(mode!=='crossing'||chapter>=5||stage!==12||progress()!==12||p.hp<=0)return;
  chapter++;carried=true;
  Object.assign(p,{x:360,y:215,hp:p.max,shield:p.cap,inv:1,regen:0,a:.16});
- p.weapon={...ammo(p.weapon.id,p.weapon.q),element:p.weapon.element};
+ p.weapon={...ammo(p.weapon.id,p.weapon.q),element:p.weapon.element,runeLevel:runeLevel(p.weapon)};
  if(ally)ally.hp=ally.max;
  startMap()
 }
@@ -1874,7 +1917,7 @@ function shoot(){
   const a=shotAngle(w,p.a+offset),crit=last||Math.random()<critChance;
   const speed=w.spd*p.velocity;
   shots.push({x:p.x+cos(a)*6,y:p.y+sin(a)*6,dx:cos(a)*speed,dy:sin(a)*speed,
-   life:flight(w),r:t.giant?3.6:2,element:s.element,volley,c:elements[s.element]?.color||inks[s.q],pierce:(w.pierce||0)+p.pierce,
+   life:flight(w),r:t.giant?3.6:2,element:s.element,runeLevel:runeLevel(s),volley,c:elements[s.element]?.color||inks[s.q],pierce:(w.pierce||0)+p.pierce,
    dmg:base*scale*(crit?p.critAmp:1),base:base*scale,crit,chill:w.chill,id:s.id,
    direct:true,hits:[],travel:0,ricochet:t.bounce,target:lock})
  };
@@ -1909,6 +1952,7 @@ function steer(b,dt){
 function impactPower(m,b){
  const t=p.perks;
  let power=b.dmg;
+ if(b.element==='水'&&runeLevel(b)===3&&m.wetUntil>session)power*=1.2;
  if(t.opener&&m.hp===m.max)power*=1.6;
  if(t.execute&&m.hp<m.max*.3)power*=1.5;
  if(t.boss&&m.boss)power*=1.2;
@@ -2219,7 +2263,7 @@ function step(dt){
   if(m.pursuit)cancelPursuit(m);
   m.hit-=dt;m.vx=m.vy=0;continue
  }
- const reduction=Math.max(m.wetUntil>session?.2:0,m.frostUntil>session?m.frostPower:0,m.chill>0?.35:0);
+ const reduction=Math.max(m.wetUntil>session?(m.wetPower??.2):0,m.frostUntil>session?m.frostPower:0,m.chill>0?.35:0);
  const factor=1-reduction*(m.boss?.5:m.elite?(m.strong?.5:.7):1);
  if(m.chill>0)m.chill-=dt;
  enemy(m,m.pursuit?dt:dt*factor);
@@ -2585,6 +2629,18 @@ const elements={
  毒:{name:'剧毒',color:'#db95ff',desc:'中毒 3 秒，每层每秒 5% 武器伤害，最多 5 层',icon:'M4 0H12V3H10V6L15 12V15H1V12L6 6V3H4ZM6 9L4 12H12L10 9Z'}
 };
 const runes=Object.keys(elements);
+const runeUpgrades={
+ 火:['点燃概率提高到 30%','焰爆','点燃时对周围造成 60% 伤害，冷却 1 秒'],
+ 雷:['连锁概率提高到 25%','落雷','连锁触发时对首个目标追加 70% 伤害'],
+ 水:['潮湿减速提高到 30%','破浪','再次命中潮湿目标，直击伤害提高 20%'],
+ 冰:['冻结所需层数降至 4 层','冰裂','冻结时追加 100% 伤害'],
+ 毒:['每层每秒伤害提高到 8%','蚀骨','满 5 层追加 80% 伤害，冷却 1 秒']
+};
+function runeLevel(s){return s.element?clamp(s.runeLevel||1,1,3):0}
+function runeDetail(k,level){
+ const [boost,name,effect]=runeUpgrades[k];
+ return [elements[k].desc,boost,name+' · '+effect][level-1]
+}
 function runeIcon(k){
  return '<svg aria-hidden="true" viewBox="0 0 16 16" style="color:'+elements[k].color+'"><path fill-rule="evenodd" d="'+elements[k].icon+'"/></svg>'
 }
@@ -2602,27 +2658,34 @@ function relation(m,key){
  return !key?'未附魔':key+' · '+(ratio>1?'克制 +'+round((ratio-1)*100)+'%':ratio<1?'抵抗 −'+round((1-ratio)*100)+'%':'正常')
 }
 function forge(){
- const s=p.weapon;
- const free=chapter===1&&room===0&&p.freeForge;
- const cost=free?'首次免费':'消耗 1 颗对应晶石';
+ const s=p.weapon,level=runeLevel(s);
+ const free=chapter===1&&room===0&&p.freeForge&&!level;
  const target={profile:bossProfiles[chapter],boss:true};
- show('forge','<h1>武器附魔台</h1><p>'+grades[s.q]+weaponName(s)+'　·　'+cost+
+ function offer(k){
+  const next=k===s.element?level+1:1;
+  return {next,cost:free?0:next===3?2:1}
+ }
+ show('forge','<h1>武器附魔台</h1><p>'+grades[s.q]+weaponName(s)+'　·　'+(free?'首次免费':'同系升级，换系从 1 级开始')+
   '<br>'+lords[chapter]+'　'+profileText(target.profile)+'</p><div class="runeList">'+runes.map(k=>{
-   const a=elements[k],amount=p.crystals[k]||0;
-   return '<button data-rune="'+k+'" style="--tone:'+a.color+'" '+(s.element===k||(!amount&&!free)?'disabled':'')+'>'+
-    runeIcon(k)+'<b>'+a.name+' · '+k+'</b><small>'+(k===s.element?'已附魔':'晶石 × '+amount)+'</small><span>'+a.desc+'</span></button>'
+   const a=elements[k],amount=p.crystals[k]||0,{next,cost}=offer(k),full=next>3;
+   const state=full?'已满级':next>1?'升至 '+next+' 级':'1 级';
+   return '<button data-rune="'+k+'" style="--tone:'+a.color+'" '+(full||amount<cost?'disabled':'')+'>'+
+    runeIcon(k)+'<b>'+a.name+' · '+state+'</b><small>'+(free?'免费':full?'Lv.3':'晶石 '+amount+'/'+cost)+'</small>'+
+    '<span>'+runeDetail(k,Math.min(next,3))+(next<3?' · 满级解锁'+runeUpgrades[k][1]:'')+'</span></button>'
   }).join('')+'</div><p>水＋雷 感电　水＋冰 冻结　火＋毒 毒爆　冰＋火 融化</p>'+btn('cancel','返回冒险',false));
  $('#cancel').onclick=()=>show('play');
  for(const button of document.querySelectorAll('[data-rune]'))button.onclick=()=>{
-  const key=button.dataset.rune;
-  show('forgeConfirm','<h1>'+(s.element?'确认覆盖原附魔？':'确认附魔？')+'</h1><p>'+weaponName(s)+' → '+elements[key].name+'·'+guns[s.id].name+
-   '<br>'+cost+'　·　对首领 '+relation(target,key)+'</p><div class="row controls">'+btn('reselect','重新选择',false)+btn('applyRune','确认附魔')+'</div>');
+  const key=button.dataset.rune,{next,cost}=offer(key);
+  const title=next>1?'升级附魔':level?'覆盖原附魔并重置等级？':'确认附魔？';
+  show('forgeConfirm','<h1>'+title+'</h1><p>'+weaponName(s)+' → '+weaponName({...s,element:key,runeLevel:next})+
+   '<br>'+runeDetail(key,next)+'<br>'+(cost?'消耗 '+cost+' 颗'+key+'晶石':'首次免费')+'　·　对首领 '+relation(target,key)+
+   '</p><div class="row controls">'+btn('reselect','重新选择',false)+btn('applyRune',next>1?'确认升级':'确认附魔')+'</div>');
   $('#reselect').onclick=forge;
   $('#applyRune').onclick=()=>{
-   if(mode!=='forgeConfirm'||p.weapon!==s||free&&!p.freeForge||!free&&!p.crystals[key])return;
-   if(free)p.freeForge=false;else p.crystals[key]--;
-   s.element=key;show('play');sfx('win');burst(p.x,p.y,elements[key].color,24);
-   float(p.x,p.y-22,weaponName(s),elements[key].color)
+   if(mode!=='forgeConfirm'||p.weapon!==s||next>3||runeLevel(s)!==level||free&&!p.freeForge||(p.crystals[key]||0)<cost)return;
+   if(free)p.freeForge=false;else p.crystals[key]-=cost;
+   s.element=key;s.runeLevel=next;show('play');sfx('win');burst(p.x,p.y,elements[key].color,24);
+   float(p.x,p.y-22,next===3?'解锁 · '+runeUpgrades[key][1]:weaponName(s),elements[key].color)
   }
  }
 }
@@ -2666,6 +2729,8 @@ function eliteLoot(m){
   const spot=spots.sort((a,b)=>dist(a,m)-dist(b,m))[0]||m;
   here.items.push({...o,x:spot.x,y:spot.y})
  }
+ drop({kind:'chest',q:strong?4:3,crystal:p.weapon.element||m.profile.resist[0]});
+ float(m.x,m.y-30,(strong?'金色':'紫色')+'精英宝箱',inks[strong?4:3]);
  if(Math.random()<(strong?.4:.25))drop({kind:'drop',weapon:ammo(ri(0,guns.length-1),q())});
  if(Math.random()<(strong?.25:.15))drop({kind:'talent',q:q()})
 }
@@ -2678,16 +2743,20 @@ function react(m,name,cd,color){
  return true
 }
 function applyElements(m,b,dmg){
- const e=b.element,t=p.perks;
+ const e=b.element,t=p.perks,level=runeLevel(b);
+ const upgraded=level>=2,master=level===3;
  const duration=k=>multiplier(m,k)<1?.5:1;
  const chance=(k,n)=>Math.random()<n*(multiplier(m,k)>1?1.5:1);
- if(e==='水')m.wetUntil=session+3*duration('水');
+ if(e==='水'){m.wetUntil=session+3*duration('水');m.wetPower=upgraded?.3:.2}
  const wet=m.wetUntil>session;
  // Share both random rolls across all pellets, side shots and penetrations.
  if(!b.volley.rolled){
   b.volley.rolled=true;
-  if((t.lightning||e==='雷')&&chance('雷',.15)){
+  if((t.lightning||e==='雷')&&chance('雷',e==='雷'&&upgraded?.25:.15)){
    const count=wet&&react(m,'感电',1.5,'#a0eaff')?5:3;
+   if(e==='雷'&&master&&m.hp>0){
+    trace(m,m,'#ffda57',18);float(m.x,m.y-18,'落雷','#ffda57');extraDamage(m,dmg*.7,'#ffda57')
+   }
    const seen=[m];let from=m;
    for(let i=0;i<count;i++){
     const next=closestTarget(from,seen,140);if(!next)break;
@@ -2703,7 +2772,10 @@ function applyElements(m,b,dmg){
  if(m.hp<=0)return;
  if(t.poison||e==='毒'){
   m.poison??={next:session+1,layers:0};
-  Object.assign(m.poison,{until:session+3*duration('毒'),power:b.base*.05,layers:Math.min(5,m.poison.layers+1)})
+  Object.assign(m.poison,{until:session+3*duration('毒'),power:b.base*(e==='毒'&&upgraded?.08:.05),layers:Math.min(5,m.poison.layers+1)})
+ }
+ if(master&&e==='毒'&&m.poison.layers===5&&react(m,'蚀骨',1,'#db95ff')){
+  extraDamage(m,dmg*.8,'#db95ff');if(m.hp<=0)return
  }
  const cold=t.frost&&chance('冰',.2);
  if(e==='冰'||cold){
@@ -2712,14 +2784,23 @@ function applyElements(m,b,dmg){
   m.iceExpires=m.frostUntil;
   if(e==='冰'||wet||e==='火'||m.burning){
    m.ice=(m.ice||0)+(wet?3:1);
-   if(m.ice>=5&&react(m,'冻结',3,'#8fdaff')){
-    m.ice=0;m.freezeUntil=session+1.2*duration('冰')*(m.boss?.5:1)
+   if(m.ice>=(e==='冰'&&upgraded?4:5)&&react(m,'冻结',3,'#8fdaff')){
+    m.ice=0;m.freezeUntil=session+1.2*duration('冰')*(m.boss?.5:1);
+    if(master&&e==='冰'){
+     trace(m,m,'#8df4fc',24);float(m.x,m.y-16,'冰裂','#8df4fc');extraDamage(m,dmg,'#8df4fc');
+     if(m.hp<=0)return
+    }
    }
   }
  }
- if((t.fire||e==='火')&&chance('火',t.fire?.25:.2)){
+ if((t.fire||e==='火')&&chance('火',e==='火'&&upgraded?.3:t.fire?.25:.2)){
   m.burning??={next:session+1};
-  Object.assign(m.burning,{until:session+3*duration('火'),power:b.base*.2})
+  Object.assign(m.burning,{until:session+3*duration('火'),power:b.base*.2});
+  if(master&&e==='火'&&react(m,'焰爆',1,'#ff835a')){
+   trace(m,m,'#ff835a',62);
+   for(const o of [...mobs])if(dist(o,m)<=62)extraDamage(o,dmg*.6,'#ff835a');
+   if(m.hp<=0)return
+  }
  }
  if(m.burning&&m.poison&&react(m,'毒爆',2,'#ff87d9')){
   const power=b.base*.3*m.poison.layers;m.poison=null;
@@ -3133,7 +3214,7 @@ function applyPractice(config){
  const floor=buildRoom(0,0,0);
  floor.seen=true;floor.title='试炼场';floor.stage=key==='b'?12:lab.strong&&key==='e'?11:4;
  floor.pack=[];rooms=[floor];
- p.x=280;p.weapon={...ammo(lab.gun,lab.grade),element:lab.element};
+ p.x=280;p.weapon={...ammo(lab.gun,lab.grade),element:lab.element,runeLevel:runeLevel(lab)};
  for(const i of lab.talents)learnTalent(i);
  enter(0);cleared=false;started=true;
  // Match the last wave of rooms 4 and 11 when testing elites.
@@ -3211,7 +3292,8 @@ function practiceMenu(){
     '<label>武器型号<select id="labGun"></select></label>'+
     '<label>武器品质<select id="labGrade">'+optionList(grades.map((s,i)=>[i,s]),config.grade)+'</select></label>'+
     '<label>附魔<select id="labRune">'+optionList([['','无附魔'],...runes.map(k=>[k,k+' · '+elements[k].name])],config.element)+'</select></label>'+
-    '<label class="wide">主动技能<select id="labSkill">'+optionList(skills.map((s,i)=>[i,s.name+'　'+s.cd+' 秒']),config.skill)+'</select></label></div>'+
+    '<label>附魔等级<select id="labRuneLevel">'+optionList([[1,'1 级'],[2,'2 级'],[3,'3 级 · 满级']],config.runeLevel||1)+'</select></label>'+
+    '<label>主动技能<select id="labSkill">'+optionList(skills.map((s,i)=>[i,s.name+'　'+s.cd+' 秒']),config.skill)+'</select></label></div>'+
     '<div id="loadHelp"></div><div class="kitShortcuts">反应搭配'+reactionKits.map(([name],i)=>
      '<button data-kit="'+i+'">'+name+'</button>').join('')+'</div>';
    for(const button of pane.querySelectorAll('[data-kit]'))button.onclick=()=>{
@@ -3229,11 +3311,13 @@ function practiceMenu(){
     const stats=['基础伤害 '+round(w.dmg*(1+config.grade*.24))+' × '+(w.count||1),'弹匣 '+w.mag,
      '间隔 '+w.delay+' 秒','偏移 ±'+deviationDegrees[w.family]+'°'];
     $('#gunStats').innerHTML=stats.map(value=>'<span>'+value+'</span>').join('　');
-    $('#loadHelp').textContent=(r?r.desc+'。':'')+skills[config.skill].desc;
+    $('#labRuneLevel').disabled=!r;
+    const details=r?Array.from({length:runeLevel(config)},(_,i)=>runeDetail(config.element,i+1)).join('。')+'。':'';
+    $('#loadHelp').textContent=details+skills[config.skill].desc;
     g=$('#gunPreview').getContext('2d');g.clearRect(0,0,82,38);gun(config.gun,29,20,-.16,1.8,c);g=ctx
    }
    bind('labFamily',v=>{config.gun=+v;render()});
-   for(const [id,key] of [['labGun','gun'],['labGrade','grade'],['labSkill','skill'],['labRune','element']])
+   for(const [id,key] of [['labGun','gun'],['labGrade','grade'],['labSkill','skill'],['labRune','element'],['labRuneLevel','runeLevel']])
     bind(id,v=>{config[key]=key==='element'?v:+v;render()});
    render()
   }else if(index===1){
@@ -3391,7 +3475,7 @@ function draw(){
  for(let i=0;i<p.cap;i++)shield(9+i*12,16,p.shield>i);
  let s=p.weapon,w=guns[s.id];
  gun(s.id,118,14,-.22,w.family===6?.92:1.12,inks[s.q]);
- if(s.element)label(s.element,141,9,8,elements[s.element].color);
+ if(s.element)label(s.element+runeLevel(s),141,9,7,elements[s.element].color);
  label(w.name,150,9,8,inks[s.q],'left');
  const ammoText=active(3)?'∞ 无限':s.load>0?(w.family===6?'拉弓中':'装填中'):s.n+' / '+capacity(w);
  label(ammoText,150,20,7,inks[s.q],'left');
@@ -3582,7 +3666,7 @@ function toggleAtlas(){
  const boss=o.id===bossRoom;
  const color=boss?'#ff8370':o===here?'#ffcf67':o.done?'#7dedcc':'#91a7c3';
  const state=boss?'第 12 室 · 首领':o===here?'所在位置':o.done?'已探索':'战斗中';
- const items=o.done?o.items.filter(v=>!v.used).map(v=>({forge:'附魔台',drop:'武器掉落',weapon:'武器箱',chest:'宝箱',talent:'天赋',hire:ally?'升级':'佣兵'})[v.kind]).join(''):'';
+ const items=o.done?o.items.filter(v=>!v.used).map(v=>({forge:'附魔台',drop:'武器掉落',weapon:'武器箱',chest:v.q?grades[v.q]+'精英箱':'宝箱',talent:'天赋',hire:ally?'升级':'佣兵'})[v.kind]).join(''):'';
  const exits=o.doors.filter(d=>!rooms[d.to].seen&&d.to!==bossRoom).length;
  const detail=boss&&!o.seen?(progress()<11?'封印 · 还差 '+(11-progress())+' 室':'已开启'):o.done?[items,exits?exits+' 个雾口':''].filter(Boolean).join(' · ')||'已搜完':'战斗中';
  const edges=o.doors.filter(d=>visibleRoom(rooms[d.to])&&d.to>o.id).map(d=>'<i class="'+(d.x===1?'east':d.x===-1?'west':d.y===1?'south':'north')+'"></i>').join('');

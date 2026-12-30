@@ -114,7 +114,7 @@ function draw(){
  for(let i=0;i<p.cap;i++)shield(9+i*12,16,p.shield>i);
  let s=p.weapon,w=guns[s.id];
  gun(s.id,118,14,-.22,w.family===6?.92:1.12,inks[s.q]);
- if(s.element)label(s.element,141,9,8,elements[s.element].color);
+ if(s.element)label(s.element+runeLevel(s),141,9,7,elements[s.element].color);
  label(w.name,150,9,8,inks[s.q],'left');
  const ammoText=active(3)?'∞ 无限':s.load>0?(w.family===6?'拉弓中':'装填中'):s.n+' / '+capacity(w);
  label(ammoText,150,20,7,inks[s.q],'left');

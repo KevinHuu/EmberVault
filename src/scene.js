@@ -76,7 +76,7 @@ function gem(x,y,c,n=0){
  if(n%3===2){box(x-4,y-2,8,4,c);box(x-1,y-3,2,6,'#fff8c1')}
 }
 function drawItem(o){
- const {x,y,kind:k,used}=o;let c=k==='weapon'?'#69dfff':k==='hire'?'#79fff2':k==='forge'?'#73eaf9':k==='talent'?inks[o.q||0]:k==='drop'?inks[o.weapon.q]:'#ffca65';
+ const {x,y,kind:k,used}=o;let c=k==='weapon'?'#69dfff':k==='hire'?'#79fff2':k==='forge'?'#73eaf9':k==='chest'&&o.q?inks[o.q]:k==='talent'?inks[o.q||0]:k==='drop'?inks[o.weapon.q]:'#ffca65';
  if(used&&(k==='hire'||k==='drop'))return;
  ellipse(x,y+6,15,4,'#080c1b9f');
  if(!used)glow(x,y-4,25,c+'3d');
@@ -95,6 +95,17 @@ function drawItem(o){
  box(x-13,y-10,26,17,'#110f20');box(x-11,y-11,22,15,'#8a3d22');box(x-11,y-10,22,5,'#ec8635');box(x-11,y-9,22,1,'#ffcd6e');
  for(let i of [-10,7]){box(x+i,y-10,3,15,'#ffb23e');box(x+i,y-8,2,3,'#ffeb87')}
  box(x-12,y-3,24,2,'#421c20');box(x-3,y-4,6,6,'#ffdf6a');box(x-1,y-3,2,3,'#241a23');
+ if(o.q&&!used){
+  const pulse=round(sin(age*3)*2);
+  glow(x,y-7,29,c+'66');
+  box(x-11,y-10,22,6,o.q===4?'#aa581c':'#632db2');
+  box(x-11,y-10,22,2,c);box(x-3,y-5,6,7,c);box(x-1,y-4,2,3,'#fff4c2');
+  for(const side of [-1,1]){
+   box(x+side*9-1,y-10,3,16,c);
+   box(x+side*15-2,y-12+pulse,5,1,c);box(x+side*15,y-14+pulse,1,5,'#fff');
+  }
+  gem(x,y-20+pulse,c,2)
+ }
  if(used){box(x-11,y-9,22,7,'#321e29');box(x-10,y-4,20,1,'#805235')}
  }else if(k==='hire'){
  mercSprite(x,y+6,ally?.id??0,0);gun(team[ally?.id??0].gun,x+1,y,-.14,.85,c);box(x-1,y-23,3,6,'#ffea75');box(x-1,y-16,3,2,'#ffea75')

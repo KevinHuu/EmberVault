@@ -15,7 +15,7 @@ let wave=0,totalWaves=1,waveTimer=0,portals=[],mobs=[],shots=[],fx=[],texts=[],b
 let keys={},left={x:0,y:0},touch=matchMedia('(pointer:coarse)').matches;
 let rooms=[],here,camX=0,camY=0,ally=null,near=null,menuItem=null,session=0;
 const dxRoom=816,dyRoom=440;
-function weaponName(s){return (s.element?elements[s.element].name+'·':'')+guns[s.id].name}
+function weaponName(s){return (s.element?elements[s.element].name+runeLevel(s)+'级·':'')+guns[s.id].name}
 function roomCamera(){
  camX=clamp(round(p.x-240),0,240);
  camY=clamp(round(p.y-155),0,120)
@@ -208,11 +208,39 @@ const talents=[
  ['星轨加速','弹速提高 35%，伤害提高 12%','#6bdfff',()=>{p.velocity*=1.35;p.power*=1.12}],
  ['致命一击','暴击伤害提升至 2.5 倍，暴击率增加 10 个百分点','#ffc278',()=>{p.critAmp=2.5;p.crit+=.1}]
 ];
+function eliteChestChoices(o){
+ const current=p.weapon,q=o.q,color=inks[q];
+ // Roll only once. Backing out or revisiting must not reroll either weapon.
+ if(!o.pool){
+  const [a,b]=shuffle(categories.map((_,i)=>i));
+  o.pool=[a,b].map(f=>pick(guns.map((w,i)=>w.family===f?i:-1).filter(i=>i>=0)))
+ }
+ function claim(){
+  o.used=true;awardCrystal(o.crystal,1);burst(o.x,o.y,color,22)
+ }
+ const quality=Math.min(4,Math.max(current.q+1,q));
+ const keep={name:'精炼当前武器',c:inks[quality],gun:current.id,
+  desc:current.q===4?'武器伤害提高 20%':'提升到'+grades[quality]+'，保留附魔',
+  info:grades[quality]+weaponName(current),apply(){
+   if(current.q===4)p.power*=1.2;else current.q=quality;
+   claim()
+  }};
+ return [keep,...o.pool.map(id=>{
+  const weapon=ammo(id,q),w=guns[id];
+  return {name:grades[q]+w.name,c:color,gun:id,desc:'换装，旧武器留在地上',
+   info:categories[w.family]+' · 伤害 '+powerOf(weapon)+(w.count>1?'×'+w.count:'')+' · 弹量 '+capacity(w),
+   apply(){
+    claim();here.items.push({kind:'drop',x:o.x,y:o.y,weapon:current});
+    p.weapon=weapon;p.streakTarget=null;p.lastShot=-Infinity;ensureAmmo()
+   }}
+ })]
+}
 function itemTitle(o){
+ if(o.kind==='chest'&&o.q)return '开启'+grades[o.q]+'精英宝箱';
  return o.kind==='forge'?'附魔台':o.kind==='drop'?'拾取 '+grades[o.weapon.q]+weaponName(o.weapon):o.kind==='weapon'?'开启武器箱':o.kind==='hire'?(ally?'升级佣兵':'招募佣兵'):o.kind==='talent'?grades[o.q||0]+'天赋祭坛':'开启宝箱'
 }
 function interact(){
- if(!near||mode!=='play'||finish)return;
+ if(!near||near.used||mode!=='play'||finish)return;
  const o=menuItem=near;let kind=o.kind;
  let title=itemTitle(o),sub='';
  if(kind==='forge')return forge();
@@ -230,6 +258,10 @@ function interact(){
  choices=[{name:grades[next.q]+weaponName(next),desc:w.desc,c:inks[next.q],gun:next.id,
  info:categories[w.family]+'　伤害 '+powerOf(next)+(w.count>1?'×'+w.count:'')+'　弹量 '+next.n+'/'+capacity(w),
  apply(){p.weapon=next;o.weapon=cur;p.streakTarget=null;p.lastShot=-Infinity;ensureAmmo()}}]
+ }else if(kind==='chest'&&o.q){
+ title=grades[o.q]+'精英宝箱';
+ sub='三选一，另得 '+o.crystal+'晶石 × 1<br>当前装备　'+grades[p.weapon.q]+weaponName(p.weapon);
+ choices=eliteChestChoices(o)
  }else if(kind==='chest'){
  const s=p.weapon,q=Math.min(4,s.q+1);
  sub='选择一件强化品，当前武器为'+grades[s.q]+guns[s.id].name;

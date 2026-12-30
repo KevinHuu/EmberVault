@@ -102,7 +102,7 @@ with sync_playwright() as pw:
         titles.add(js("themeInfo[chapter].name"))
         if area == 1:
             assert js("mode==='play' && p.skill===0")
-            js("p.weapon=ammo(2,1);learnTalent(0)")
+            js("p.weapon={...ammo(2,1),element:'火',runeLevel:3};learnTalent(0)")
         else:
             assert page.locator(".skillChoice").count() == area
             assert js("Number($('.skillChoice').dataset.skill)") == area - 1
@@ -118,6 +118,7 @@ with sync_playwright() as pw:
             page.click("#equip")
             assert js("p.skill") == area - 1
         assert js("[p.weapon.id,p.weapon.q,p.talents.length]") == [2, 1, 1]
+        assert js("p.weapon.element==='火' && p.weapon.runeLevel===3")
         js("shoot()")
         assert js("shotBuffers[2].duration>0")
         page.keyboard.press("m")
@@ -180,12 +181,15 @@ with sync_playwright() as pw:
     print("Passed elite AI, rewards, elemental reactions and forge")
     js((GAME.parent / "tests/pursuit.js").read_text(encoding="utf-8"))
     print("Passed 15 elite pursuit sets, rage chains, timing and interrupts")
+    js((GAME.parent / "tests/rewards.js").read_text(encoding="utf-8"))
+    print("Passed guaranteed chests, forge upgrades and five masteries")
     page.tap("#practice")
     page.select_option("#labFamily","1")
     page.select_option("#labGun","17")
     page.select_option("#labGrade","4")
     page.select_option("#labSkill","4")
     page.select_option("#labRune","水")
+    page.select_option("#labRuneLevel","3")
     page.tap('[data-tab="1"]')
     page.tap('[data-perk="16"]')
     page.tap('[data-tab="2"]')
@@ -193,7 +197,7 @@ with sync_playwright() as pw:
     page.tap("#test-strong")
     page.tap("#test-rage")
     page.tap("#labApply")
-    assert js("lab.rage && mobs[0].enraged")
+    assert js("lab.rage && mobs[0].enraged && p.weapon.runeLevel===3")
     assert js("lab.strong && lab.target==='e1' && p.perks.lightning && p.skill===4 && p.weapon.id===17")
     page.wait_for_function("lab.total>0")
     page.tap("#labEdit")

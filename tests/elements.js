@@ -80,7 +80,7 @@
    const m=spawnElite(1,500,215,strong);
    Math.random=()=>.001;
    damage(m,{id:-1,c:'#fff',dmg:m.hp});
-   check(here.items.length===2&&here.items.every(o=>(o.weapon?.q??o.q)>=1),'loot');
+   check(here.items.length===3&&here.items.some(o=>o.kind==='chest'&&o.q===(strong?4:3))&&here.items.every(o=>(o.weapon?.q??o.q)>=1),'loot');
    check(here.hearts.length===1&&p.crystals['火']===(strong?2:1),'crystal');
    Math.random=random
   }

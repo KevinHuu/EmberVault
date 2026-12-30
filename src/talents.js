@@ -77,7 +77,7 @@ function shoot(){
   const a=shotAngle(w,p.a+offset),crit=last||Math.random()<critChance;
   const speed=w.spd*p.velocity;
   shots.push({x:p.x+cos(a)*6,y:p.y+sin(a)*6,dx:cos(a)*speed,dy:sin(a)*speed,
-   life:flight(w),r:t.giant?3.6:2,element:s.element,volley,c:elements[s.element]?.color||inks[s.q],pierce:(w.pierce||0)+p.pierce,
+   life:flight(w),r:t.giant?3.6:2,element:s.element,runeLevel:runeLevel(s),volley,c:elements[s.element]?.color||inks[s.q],pierce:(w.pierce||0)+p.pierce,
    dmg:base*scale*(crit?p.critAmp:1),base:base*scale,crit,chill:w.chill,id:s.id,
    direct:true,hits:[],travel:0,ricochet:t.bounce,target:lock})
  };
@@ -112,6 +112,7 @@ function steer(b,dt){
 function impactPower(m,b){
  const t=p.perks;
  let power=b.dmg;
+ if(b.element==='水'&&runeLevel(b)===3&&m.wetUntil>session)power*=1.2;
  if(t.opener&&m.hp===m.max)power*=1.6;
  if(t.execute&&m.hp<m.max*.3)power*=1.5;
  if(t.boss&&m.boss)power*=1.2;
