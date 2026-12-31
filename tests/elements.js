@@ -1,7 +1,7 @@
 () => {
  const check=(v,msg)=>{if(!v)throw Error(msg)};
  const random=Math.random;
- const trial=(target,overrides={})=>applyPractice({target,gun:0,grade:0,skill:0,
+ const trial=(target,overrides={})=>applyPractice({target,gun:0,skill:0,
   talents:[],safe:true,fast:false,strong:false,still:false,...overrides});
  try{
   check(new Set(guns.map(w=>w.trait)).size===72,'64 traits');

@@ -1,17 +1,22 @@
 const categories=['手枪','霰弹枪','自动步枪','机关枪','冲锋枪','狙击枪','弓','弩','激光','电磁脉冲'];
 const finishColors=['#cf7934','#ff8054','#8ceeb2','#e9a7ff','#ace3ff','#63d9ff','#ffda59','#ff789c'];
-const modelNames=[
- '小手枪 赤铜左轮 青雀双发 紫电手炮 远星手枪 冰锥手枪 金沙快枪 血月马格南',
- '熔炉霰弹枪 狂沙双管 蜂群散射 碎星短铳 长风猎枪 霜花喷筒 金鬃火铳 赤潮重炮',
- '自动步枪 铁卫步枪 双子步枪 紫杉突击 猎隼步枪 雪豹突击 烈阳步枪 红莲步枪',
- '机关枪 重锤机炮 双轴转轮 蜂巢机枪 哨塔机枪 冻土机枪 黄金弹链 赤龙机炮',
- '冲锋枪 蝮蛇短枪 燕尾双发 脉冲短枪 海燕冲锋 寒潮短枪 迅雷冲锋 蔷薇短枪',
- '狙击枪 碎岩重狙 双星狙击 幽灵狙击 天穹长狙 极地狙击 流金连狙 血隼重狙',
- '风羽弓 落岩重弓 青枝连弓 幽林长弓 穿云直弓 霜铃弓 流日短弓 绯红大弓',
- '裂石弩 攻城重弩 并翼弩 暗影弩 追星弩 霜纹弩 锦羽连弩 荆棘弩',
- '灼线切割器 三棱分光镜 折光长枪 日冕光炮',
- '静默脉冲 星井发生器 断路雷管 极光震荡器'
-].map(v=>v.split(' '));
+const modelSpecs=[
+ '白:小手枪 蓝:赤铜左轮 绿:青雀双发 紫:紫电手炮 蓝:远星手枪 绿:冰锥手枪 紫:金沙快枪 金:血月马格南',
+ '白:熔炉霰弹枪 绿:狂沙双管 蓝:蜂群散射 紫:碎星短铳 绿:长风猎枪 蓝:霜花喷筒 紫:金鬃火铳 金:赤潮重炮',
+ '白:自动步枪 蓝:铁卫步枪 绿:双子步枪 蓝:紫杉突击 绿:猎隼步枪 紫:雪豹突击 紫:烈阳步枪 金:红莲步枪',
+ '白:机关枪 蓝:重锤机炮 绿:双轴转轮 紫:蜂巢机枪 绿:哨塔机枪 蓝:冻土机枪 金:黄金弹链 紫:赤龙机炮',
+ '白:冲锋枪 绿:蝮蛇短枪 绿:燕尾双发 蓝:脉冲短枪 蓝:海燕冲锋 紫:寒潮短枪 紫:迅雷冲锋 金:蔷薇短枪',
+ '白:狙击枪 蓝:碎岩重狙 绿:双星狙击 紫:幽灵狙击 蓝:天穹长狙 绿:极地狙击 紫:流金连狙 金:血隼重狙',
+ '白:风羽弓 绿:落岩重弓 绿:青枝连弓 蓝:幽林长弓 紫:穿云直弓 蓝:霜铃弓 紫:流日短弓 金:绯红大弓',
+ '白:裂石弩 紫:攻城重弩 绿:并翼弩 蓝:暗影弩 紫:追星弩 蓝:霜纹弩 金:锦羽连弩 绿:荆棘弩',
+ '蓝:灼线切割器 蓝:三棱分光镜 紫:折光长枪 金:日冕光炮',
+ '蓝:静默脉冲 紫:星井发生器 蓝:断路雷管 金:极光震荡器'
+].map(row=>row.split(' ').map(entry=>{
+ const [color,name]=entry.split(':');
+ const q=grades.indexOf(color+'色');
+ if(q<0||!name)throw Error('无效的武器配置 '+entry);
+ return {name,q}
+}));
 // Each row is damage per projectile, milliseconds per shot, capacity and projectile count.
 const models=[
  [[34,285,6],[12,211,14,2],[25,236,10],[22,195,16],[20,197,14],[15,128,24],[42,340,7]],
@@ -24,10 +29,10 @@ const models=[
  [[96,838,4],[31,556,6,2],[56,542,6],[61,525,7],[54,507,7],[30,242,12],[86,692,5]]
 ];
 for(let v=0;v<8;v++)for(let f=0;f<8;f++){
- const base=guns[f],name=modelNames[f][v],family=f,variant=v;
- if(!v){Object.assign(base,{family,variant});continue}
+ const base=guns[f],spec=modelSpecs[f][v],family=f,variant=v;
+ if(!v){Object.assign(base,spec,{family,variant});continue}
  const [d,ms,mag,count=1]=models[f][v-1],delay=ms/1000;
- guns.push({...base,family,variant,name,mag,delay,dmg:d,count,spread:count===1?0:f===1?(v===4?.057:.105):count===2?.16:.13,
+ guns.push({...base,...spec,family,variant,mag,delay,dmg:d,count,spread:count===1?0:f===1?(v===4?.057:.105):count===2?.16:.13,
  len:base.len+[0,2,-1,0,3,1,-2,3][v],reload:f===6?delay:base.reload*[1,1.2,1,.9,1.1,1,.66,1.23][v],
  life:v===4?2:base.life,spd:round(base.spd*[1,.94,1,1.08,1.36,1,1.05,.94][v]),pierce:(base.pierce||0)+(v===4?2:v===1?1:0)})
 }
@@ -38,7 +43,7 @@ function shotAngle(w,aim){
  const limit=deviationDegrees[w.family]*PI/180;
  return aim+rand(-limit,limit)
 }
-// Final white-grade damage per pellet, after family scaling.
+// Damage before the model’s fixed quality multiplier per pellet, after family scaling.
 const tunedDamage={绯红大弓:50,幽林长弓:21,赤潮重炮:23,碎星短铳:16,金鬃火铳:11,
  蜂群散射:10,风羽弓:32,霜铃弓:36,霜花喷筒:14,长风猎枪:24};
 for(const w of guns){
@@ -61,11 +66,16 @@ for(const [index,row] of [
  [42,.52,9,1],[62,.82,5,1],[56,.69,6,1],[33,.43,11,1]
 ].entries()){
  const [dmg,delay,mag,count]=row,family=index<4?8:9,variant=index%4;
- guns.push({family,variant,name:modelNames[family][variant],dmg,delay,mag,count,
+ guns.push({family,variant,...modelSpecs[family][variant],dmg,delay,mag,count,
   spd:family===8?10000:266,reload:1.3,life:family===8?.045:1.1,
   len:19,spread:.19,pierce:family===8?32:0})
 }
 const gunIds=categories.map((_,f)=>guns.flatMap((w,i)=>w.family===f?[i]:[]));
+// Quality belongs to a model. Random rewards select from eligible models only.
+const gradePools=grades.map((_,q)=>gunIds.map(ids=>ids.filter(id=>guns[id].q===q)).filter(ids=>ids.length));
+const gradeIds=gradePools.map(pool=>pool.flat());
+function dropWeapon(q){return ammo(pick(gradeIds[q]))}
+function modelDamage(w){return w.dmg*(1+w.q*.24)}
 const challenges=[
  ['休闲',.7,.85],['标准',1,1],['困难',1.25,1.08],['噩梦',1.55,1.16],['地狱',2,1.25]
 ];
@@ -105,9 +115,9 @@ function loadout(){
  $('#cancel').onclick=()=>show('menu');$('#book').onclick=()=>catalog(0)
 }
 function catalog(f){
- const list=guns.filter(w=>w.family===f);
- show('loadout','<h1>武器图鉴</h1><div class="catalog">'+categories.map((s,i)=>'<button class="'+(i===f?'chosen':'')+'">'+s+'</button>').join('')+'</div><div class="models">'+list.map(w=>'<div><canvas width="56" height="34"></canvas><b>'+w.name+'</b><span>伤害 '+w.dmg+(w.count>1?'×'+w.count:'')+'　弹量 '+w.mag+'　间隔 '+shotPeriod(w)+' 秒</span><small>'+w.desc+'</small></div>').join('')+'</div><p class="odds">武器箱品质　'+grades.map((v,i)=>'<span style="color:'+inks[i]+'">'+v[0]+' '+[50,27,14,7,2][i]+'%</span>').join('　')+'</p>'+btn('cancel','返回路线',false));
+ const ids=[...gunIds[f]].sort((a,b)=>guns[a].q-guns[b].q),list=ids.map(id=>guns[id]);
+ show('loadout','<h1>武器图鉴</h1><div class="catalog">'+categories.map((s,i)=>'<button class="'+(i===f?'chosen':'')+'">'+s+'</button>').join('')+'</div><div class="models">'+list.map(w=>'<div style="--quality:'+inks[w.q]+'"><canvas width="56" height="34"></canvas><b>'+grades[w.q]+' · '+w.name+'</b><span>伤害 '+round(modelDamage(w))+(w.count>1?'×'+w.count:'')+'　弹量 '+w.mag+'　间隔 '+shotPeriod(w)+' 秒</span><small>'+w.desc+'</small></div>').join('')+'</div><p class="odds">普通武器箱掉率　'+grades.map((v,i)=>'<span style="color:'+inks[i]+'">'+v[0]+' '+[50,27,14,7,2][i]+'%</span>').join('　')+'</p>'+btn('cancel','返回路线',false));
  document.querySelectorAll('.catalog button').forEach((el,i)=>el.onclick=()=>catalog(i));
- document.querySelectorAll('.models canvas').forEach((el,i)=>{g=el.getContext('2d');gun(gunIds[f][i],20,17,0,1.38,finishColors[i]);g=ctx});
+ document.querySelectorAll('.models canvas').forEach((el,i)=>{g=el.getContext('2d');gun(ids[i],20,17,0,1.38,inks[list[i].q]);g=ctx});
  $('#cancel').onclick=()=>loadout()
 }

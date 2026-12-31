@@ -116,7 +116,7 @@ with sync_playwright() as pw:
         titles.add(js("themeInfo[chapter].name"))
         if area == 1:
             assert js("mode==='play' && p.skill===0")
-            js("p.weapon=ammo(2,1);learnTalent(0)")
+            js("p.weapon=ammo(18);learnTalent(0)")
         else:
             assert page.locator(".skillChoice").count() == area
             assert js("Number($('.skillChoice').dataset.skill)") == area - 1
@@ -131,7 +131,7 @@ with sync_playwright() as pw:
             page.click("#reviewSkill")
             page.click("#equip")
             assert js("p.skill") == area - 1
-        assert js("[p.weapon.id,p.weapon.q,p.talents.length]") == [2, 1, 1]
+        assert js("[p.weapon.id,p.weapon.q,p.talents.length]") == [18, 1, 1]
         js("shoot()")
         assert js("shotBuffers[2].duration>0")
         page.keyboard.press("m")
@@ -168,14 +168,14 @@ with sync_playwright() as pw:
     page.click("#retry")
     assert js(fresh)
     js("""() => {
-      chapter=3;learnTalent(1);p.weapon=ammo(7,3);score=425;kills=9;
+      chapter=3;learnTalent(1);p.weapon=ammo(7);score=425;kills=9;
       enter(1);p.inv=p.shield=0;p.hp=1;hurt()
     }""")
     page.wait_for_selector("#retry")
     assert js("!p && !rooms.length && !localStorage.emberClearedChapters")
     page.click("#retry")
     assert js(fresh)
-    js("chapter=4;learnTalent(14);p.weapon=ammo(3,4);score=450")
+    js("chapter=4;learnTalent(14);p.weapon=ammo(3);score=450")
     page.click("#pause")
     page.click("#restart")
     page.click("#again")
@@ -217,7 +217,8 @@ with sync_playwright() as pw:
     page.tap("#practice")
     page.select_option("#labFamily","1")
     page.select_option("#labGun","17")
-    page.select_option("#labGrade","4")
+    assert not page.locator("#labGrade").count()
+    assert js("document.getElementById('fixedQuality').textContent===grades[2]")
     page.select_option("#labSkill","4")
     page.tap('[data-tab="1"]')
     page.tap('[data-perk="16"]')
@@ -227,7 +228,7 @@ with sync_playwright() as pw:
     page.tap("#test-rage")
     page.tap("#labApply")
     assert js("lab.rage && mobs[0].enraged")
-    assert js("lab.strong && lab.target==='e1' && p.perks.lightning && p.skill===4 && p.weapon.id===17")
+    assert js("lab.strong && lab.target==='e1' && p.perks.lightning && p.skill===4 && p.weapon.id===17 && p.weapon.q===2")
     page.wait_for_function("lab.total>0")
     page.tap("#labEdit")
     page.tap("#labExit")

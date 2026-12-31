@@ -7,7 +7,7 @@ const rangeTargets=[
 ];
 function startPractice(){
  discardRun();
- applyPractice({gun:0,grade:0,skill:0,talents:[],target:'dummy',safe:true,fast:false,strong:false,still:false});
+ applyPractice({gun:0,skill:0,talents:[],target:'dummy',safe:true,fast:false,strong:false,still:false});
  practiceMenu()
 }
 function applyPractice(config){
@@ -19,7 +19,7 @@ function applyPractice(config){
  const floor=buildRoom(0,0,0);
  floor.seen=true;floor.title='试炼场';floor.stage=key==='b'?12:lab.strong&&key==='e'?11:4;
  floor.pack=[];rooms=[floor];
- p.x=280;p.weapon=ammo(lab.gun,lab.grade);
+ p.x=280;p.weapon=ammo(lab.gun);
  for(const i of lab.talents)learnTalent(i);
  enter(0);cleared=false;started=true;
  // Match the last wave of rooms 4 and 11 when testing elites.
@@ -95,22 +95,24 @@ function practiceMenu(){
    pane.innerHTML='<div class="kit"><canvas id="gunPreview" width="82" height="38"></canvas><div><b id="gunTitle"></b><small id="gunStats"></small></div></div>'+
     '<div class="rangeGrid"><label>武器类别<select id="labFamily">'+optionList(categories.map((s,i)=>[i,s]),guns[config.gun].family)+'</select></label>'+
     '<label>武器型号<select id="labGun"></select></label>'+
-    '<label>武器品质<select id="labGrade">'+optionList(grades.map((s,i)=>[i,s]),config.grade)+'</select></label>'+
+    '<label>固定品质<output id="fixedQuality"></output></label>'+
     '<label>主动技能<select id="labSkill">'+optionList(skills.map((s,i)=>[i,s.name+'　'+s.cd+' 秒']),config.skill)+'</select></label></div>'+
     '<div id="loadHelp"></div>';
    function render(){
-    const w=guns[config.gun],c=inks[config.grade];
-    $('#labGun').innerHTML=optionList(modelNames[w.family].map((v,i)=>[gunIds[w.family][i],v]),config.gun);
-    $('#gunTitle').textContent=grades[config.grade]+' · '+w.name;
+    const w=guns[config.gun],c=inks[w.q];
+    $('#labGun').innerHTML=optionList(gunIds[w.family].map(id=>[id,guns[id].name+' · '+grades[guns[id].q]]),config.gun);
+    $('#fixedQuality').textContent=grades[w.q];
+    $('#fixedQuality').style.color=c;
+    $('#gunTitle').textContent=w.name;
     $('#gunTitle').style.color=c;
-    const stats=['基础伤害 '+round(w.dmg*(1+config.grade*.24))+' × '+(w.count||1),'弹匣 '+w.mag,
+    const stats=['基础伤害 '+round(modelDamage(w))+' × '+(w.count||1),'弹匣 '+w.mag,
      '间隔 '+shotPeriod(w)+' 秒','偏移 ±'+deviationDegrees[w.family]+'°'];
     $('#gunStats').innerHTML=stats.map(value=>'<span>'+value+'</span>').join('　');
     $('#loadHelp').textContent=w.desc+'。'+skills[config.skill].desc;
     g=$('#gunPreview').getContext('2d');g.clearRect(0,0,82,38);gun(config.gun,29,20,-.16,1.8,c);g=ctx
    }
    bind('labFamily',v=>{config.gun=gunIds[+v][0];render()});
-   for(const [id,key] of [['labGun','gun'],['labGrade','grade'],['labSkill','skill']])
+   for(const [id,key] of [['labGun','gun'],['labSkill','skill']])
     bind(id,v=>{config[key]=+v;render()});
    render()
   }else if(index===1){

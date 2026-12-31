@@ -18,7 +18,8 @@
  const random=Math.random;
  try{
   for(const [i,w] of guns.entries()){
-   applyPractice({gun:i,grade:0,target:'group',talents:[],skill:0,safe:true});
+   applyPractice({gun:i,target:'group',talents:[],skill:0,safe:true});
+   check(p.weapon.q===w.q,'practice quality '+w.name);
    blocks=[];Math.random=()=>.5;
    for(let j=0;j<420;j++)step(1/120);
    draw();check(lab.total>0,'no hits '+w.name);Math.random=random

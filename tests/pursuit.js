@@ -2,7 +2,7 @@
  const check=(v,msg)=>{if(!v)throw Error(msg)};
  const sets=['021','132','453','034','145','250','041','152','234','053','124','341','015','240','352'];
  function trial(id,strong=false,rage=false){
-  applyPractice({target:'e'+id,gun:0,grade:0,skill:0,talents:[],safe:true,strong,rage});
+  applyPractice({target:'e'+id,gun:0,skill:0,talents:[],safe:true,strong,rage});
   p.weapon.cd=100;
   return mobs[0]
  }

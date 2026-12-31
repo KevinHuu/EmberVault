@@ -3,6 +3,28 @@
  const random=Math.random;
  try{
   begin();
+  check(new Set(guns.map(w=>w.name)).size===72,'unique model names');
+  for(const [name,q] of [['小手枪',0],['赤铜左轮',2],['紫电手炮',3]]){
+   const id=guns.findIndex(w=>w.name===name);
+   check(id>=0&&guns[id].q===q&&ammo(id).q===q,'fixed grade '+name)
+  }
+  check(gradeIds.flat().length===guns.length&&new Set(gradeIds.flat()).size===guns.length,'one pool per model');
+  for(const [q,ids] of gradeIds.entries()){
+   check(ids.length>0,'empty grade');
+   for(const [i,id] of ids.entries()){
+    Math.random=()=>(i+.5)/ids.length;
+    const s=dropWeapon(q);
+    check(s.id===id&&s.q===q&&guns[id].q===q,'fixed drop '+id);
+    check(powerOf(s)===round(guns[id].dmg*(1+q*.24)),'damage '+id);
+    if(q<2)continue;
+    p.weapon=s;
+    const chest={kind:'chest',q};
+    const loot=treasureChoices(chest);
+    check(loot.length===3&&new Set(loot.map(c=>guns[c.gun].family)).size===3,'three families '+id);
+    check(loot.every(c=>c.gun!==id&&guns[c.gun].q===q&&c.name===grades[q]+guns[c.gun].name),'matching chest '+id)
+   }
+  }
+  p.weapon=ammo(0);Math.random=random;
   check(!here.items.some(o=>o.kind==='forge')&&!('crystals' in p),'no forge');
   for(const strong of [false,true])for(const e of elites){
    here.items=[];here.hearts=[];

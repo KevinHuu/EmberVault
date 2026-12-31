@@ -51,7 +51,7 @@ function eliteLoot(m){
  const grade=2+weightedIndex(strong?[15,45,40]:[55,35,10]);
  drop({kind:'chest',q:grade});
  float(m.x,m.y-30,grades[grade]+'精英宝箱',inks[grade]);
- if(Math.random()<(strong?.4:.25))drop({kind:'drop',weapon:ammo(ri(0,guns.length-1),q())});
+ if(Math.random()<(strong?.4:.25))drop({kind:'drop',weapon:dropWeapon(q())});
  if(Math.random()<(strong?.25:.15))drop({kind:'talent',q:q()})
 }
 function react(m,name,cd,color){

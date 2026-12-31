@@ -176,7 +176,7 @@ function drawItem(o){
  if(o.q&&!used){
   const pulse=round(sin(age*3)*2);
   glow(x,y-7,29,c+'66');
-  box(x-11,y-10,22,6,o.q===4?'#aa581c':'#632db2');
+  box(x-11,y-10,22,6,o.q===4?'#aa581c':o.q===3?'#632db2':'#235ea3');
   box(x-11,y-10,22,2,c);box(x-3,y-5,6,7,c);box(x-1,y-4,2,3,'#fff4c2');
   for(const side of [-1,1]){
    box(x+side*9-1,y-10,3,16,c);

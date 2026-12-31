@@ -33,8 +33,8 @@ function discovered(){return rooms.filter(visibleRoom)}
 function bossLocked(d){return d.to===bossRoom&&progress()<11}
 function toBoss(d){return progress()===11&&here.bossExit===d.to}
 function progress(){return rooms.filter(o=>o.id&&o.done).length}
-function ammo(id,q=0){return {id,q,n:capacity(guns[id]),cd:0,load:0}}
-function powerOf(s){return round(guns[s.id].dmg*(1+s.q*.24)*p.power)}
+function ammo(id){return {id,get q(){return guns[this.id].q},n:capacity(guns[id]),cd:0,load:0}}
+function powerOf(s){return round(modelDamage(guns[s.id])*p.power)}
 function shuffle(a){a=[...a];for(let j=a.length-1;j>0;j--){let k=ri(0,j);[a[k],a[j]]=[a[j],a[k]]}return a}
 // Each hexadecimal digit is a tile in the 4×4 atlas. Consecutive tiles form
 // a complete walk. Adjacent interior rooms also open onto one another.
@@ -244,10 +244,11 @@ const talents=[
 ];
 function treasureChoices(o){
  // A chest keeps its original three distinct families across reopenings.
- o.pool??=shuffle(categories.map((_,i)=>i)).slice(0,3).map(f=>pick(guns.map((w,i)=>i).filter(i=>guns[i].family===f)));
+ o.pool??=shuffle(gradePools[o.q].map(ids=>ids.filter(id=>id!==p.weapon.id))
+  .filter(ids=>ids.length)).slice(0,3).map(pick);
  return o.pool.map(id=>{
-  const weapon=ammo(id,o.q),w=guns[id];
-  return {name:grades[o.q]+w.name,c:inks[o.q],gun:id,desc:w.desc,
+  const weapon=ammo(id),w=guns[id];
+  return {name:grades[w.q]+w.name,c:inks[w.q],gun:id,desc:w.desc,
    info:categories[w.family]+' · 伤害 '+powerOf(weapon)+(w.count>1?'×'+w.count:'')+' · 弹量 '+capacity(w),
    apply(){
     o.used=true;burst(o.x,o.y,inks[o.q],22);
@@ -273,7 +274,7 @@ function interact(){
  let title=itemTitle(o),sub='';
  if(kind==='leave')return endGame(true);
  if(kind==='weapon'){
- const weapon=ammo(ri(0,guns.length-1),rollGrade());
+ const weapon=dropWeapon(rollGrade());
  o.used=true;
  here.items.push({kind:'drop',weapon,x:o.x,y:o.y+22});
  sfx('win');burst(o.x,o.y,inks[weapon.q],22);
